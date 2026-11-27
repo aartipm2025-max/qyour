@@ -5,20 +5,20 @@ export default function ClinicalStudyPage() {
   return (
     <>
       {/* Hero */}
-      <section className="pt-24 md:pt-28 pb-12 bg-gradient-hero px-4">
-        <div className="container-content max-w-3xl mx-auto space-y-6">
+      <section className="pt-24 md:pt-32 pb-16 px-4">
+        <div className="container-content max-w-3xl mx-auto space-y-12">
           <div className="text-center space-y-4">
             <h1 className="heading-1">The Clinical Study</h1>
             <p className="body-lg">A small 12-week study of 50 patients.</p>
           </div>
           <StatCards />
           {/* Always visible, never collapsed */}
-          <SingleArmNote />
+          <div className="text-center"><SingleArmNote /></div>
         </div>
       </section>
 
       <section className="section bg-white">
-        <div className="container-content max-w-3xl mx-auto space-y-4">
+        <div className="container-content max-w-3xl mx-auto">
           <Expandable title="Study design" summary="Single-arm, 50 patients, 12 weeks.">
             <ul className="space-y-2 body-base text-brown-700">
               <li>Single-arm study, no control group</li>

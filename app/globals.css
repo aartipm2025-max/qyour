@@ -5,7 +5,7 @@
 @layer base {
   :root {
     --background: #FFFFFF;
-    --foreground: #000000;
+    --foreground: #111111;
   }
 
   * {
@@ -22,12 +22,16 @@
     background-color: #FFFFFF;
     color: #111111;
     font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    font-size: 15px;
-    letter-spacing: -0.003em;
+    font-size: 17px;
+    line-height: 1.6;
     text-rendering: optimizeLegibility;
     font-feature-settings: 'kern', 'liga', 'calt';
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (min-width: 768px) {
+    body { font-size: 18px; }
   }
 
   ::selection {
@@ -35,13 +39,15 @@
     color: #FFFFFF;
   }
 
-  /* Consistent, quiet focus ring */
   :focus-visible {
     outline: 2px solid #111111;
-    outline-offset: 2px;
+    outline-offset: 3px;
+  }
+  /* Focus ring on black sections */
+  .on-dark :focus-visible {
+    outline-color: #FFFFFF;
   }
 
-  /* Respect reduced motion */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
@@ -52,8 +58,7 @@
 }
 
 @layer components {
-  /* Typography helpers */
-  /* Display type: light serif, tight tracking. Body: quiet, slightly muted ink. */
+  /* ── Type ─────────────────────────────────────────────── */
   .heading-1 {
     @apply font-playfair text-hero-sm md:text-hero font-normal text-brown-900;
   }
@@ -64,105 +69,102 @@
     @apply font-playfair text-h3-sm md:text-h3 font-normal text-brown-900;
   }
   .heading-4 {
-    @apply font-inter text-h4-sm md:text-h4 font-medium text-brown-900 tracking-[-0.01em];
+    @apply font-inter text-h4-sm md:text-h4 font-semibold text-brown-900 tracking-[-0.01em];
   }
   .body-lg {
-    @apply font-inter text-lg-body text-brown-600;
+    @apply font-inter text-lg-body text-brown-800;
   }
   .body-base {
-    @apply font-inter text-body text-brown-700;
+    @apply font-inter text-body md:text-[1.125rem] text-brown-800;
   }
   .body-sm {
-    @apply font-inter text-sm-body text-brown-600;
+    @apply font-inter text-sm-body text-brown-400;
   }
-  /* Small uppercase label used above sections */
+  /* Small uppercase label above a section */
   .eyebrow {
     @apply font-inter text-caption font-medium uppercase tracking-[0.16em] text-brown-400;
   }
 
-  /* Button base */
-  /* Buttons: compact, sentence case, no bounce. */
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2
-           bg-sand-600 text-white
-           px-6 py-3 rounded-pill
-           text-[13px] font-medium tracking-[0.01em]
-           transition-colors duration-200 ease-out
-           hover:bg-black
-           disabled:bg-cream-200 disabled:text-brown-400 disabled:cursor-not-allowed disabled:opacity-60;
-  }
-  .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2
-           bg-transparent text-brown-900
-           px-6 py-3 rounded-pill
-           border border-black/20
-           text-[13px] font-medium tracking-[0.01em]
-           transition-colors duration-200 ease-out
-           hover:border-black hover:bg-cream-100;
-  }
+  /* ── Actions: ONE button style; everything else is an underlined link ── */
+  .btn-primary,
   .btn-dark {
     @apply inline-flex items-center justify-center gap-2
+           h-12 px-7 rounded-full
            bg-black text-white
-           px-6 py-3 rounded-pill
-           text-[13px] font-medium tracking-[0.01em]
+           font-inter text-[16px] font-medium
            transition-colors duration-200 ease-out
            hover:bg-neutral-800
+           disabled:bg-neutral-300 disabled:text-neutral-600 disabled:cursor-not-allowed;
+  }
+  /* The same button, inverted for use on black sections */
+  .btn-inverse {
+    @apply inline-flex items-center justify-center gap-2
+           h-12 px-7 rounded-full
+           bg-white text-black
+           font-inter text-[16px] font-medium
+           transition-colors duration-200 ease-out
+           hover:bg-neutral-200;
+  }
+  /* Secondary actions: underlined text links with a 44px tap target */
+  .btn-secondary,
+  .btn-text,
+  .link {
+    @apply inline-flex items-center gap-1.5 min-h-[44px]
+           font-inter text-[16px] font-medium text-black
+           underline decoration-1 decoration-black/40 underline-offset-[6px]
+           transition-colors duration-200
+           hover:decoration-black
            disabled:opacity-40 disabled:cursor-not-allowed;
   }
-  .btn-text {
-    @apply inline-flex items-center gap-1
-           text-brown-900 text-sm font-medium
-           underline decoration-black/25 underline-offset-4
-           transition-colors duration-200
-           hover:decoration-black;
+  .link-inverse {
+    @apply inline-flex items-center gap-1.5 min-h-[44px]
+           font-inter text-[16px] font-medium text-white
+           underline decoration-1 decoration-white/50 underline-offset-[6px]
+           hover:decoration-white;
   }
 
-  /* Cards: hairline border, almost no shadow. */
+  /* ── Blocks: no boxes; hierarchy from space and thin dividers ── */
   .card {
-    @apply bg-white rounded-xl3 p-5 md:p-7 border border-black/[0.07] shadow-card
-           transition-all duration-300 ease-out;
+    @apply bg-transparent border-t border-black/[0.12] pt-6 md:pt-8;
   }
   .card-hover {
-    @apply card hover:shadow-card-hover hover:border-black/[0.12];
+    @apply card;
+  }
+  .divider {
+    @apply border-t border-black/[0.12];
+  }
+  /* Full-width black band */
+  .band {
+    @apply on-dark bg-black text-white;
   }
 
-  /* Badge */
-  .badge-success {
-    @apply inline-flex items-center gap-1
-           bg-sage-100 text-sage-600
-           px-3.5 py-1.5 rounded-pill
-           text-xs font-medium tracking-wide uppercase
-           border border-sage-600;
-  }
+  /* Badges: solid, no outlines */
+  .badge-success,
   .badge-brand {
-    @apply inline-flex items-center gap-1
-           bg-gray-100 text-brown-900
-           px-3.5 py-1.5 rounded-pill
-           text-xs font-medium tracking-wide uppercase
-           border border-gray-300;
+    @apply inline-flex items-center gap-1 bg-neutral-100 text-black px-3 py-1 rounded-full text-caption font-medium;
   }
   .badge-dark {
-    @apply inline-flex items-center gap-1
-           bg-brown-900 text-cream-50
-           px-3.5 py-1.5 rounded-pill
-           text-xs font-medium tracking-wide uppercase;
+    @apply inline-flex items-center gap-1 bg-black text-white px-3 py-1 rounded-full text-caption font-medium;
   }
 
-  /* Section wrapper */
+  /* ── Layout ──────────────────────────────────────────── */
   .section {
-    @apply px-4 md:px-6 py-14 md:py-20;
+    @apply px-4 md:px-6 py-16 md:py-24;
   }
   .container-content {
     @apply max-w-content mx-auto w-full;
   }
 
-  /* Input */
+  /* ── Form fields keep a visible edge (an affordance, not a content box) ── */
   .input-base {
-    @apply w-full bg-white border border-black/15 rounded-xl2
-           px-4 py-3 text-base md:text-[15px] text-brown-900
+    @apply w-full h-12 bg-white border-0 border-b border-black/40 rounded-none
+           px-0 text-[17px] text-brown-900
            font-inter placeholder:text-brown-400
            transition-colors duration-200
-           focus:outline-none focus:border-black focus:ring-2 focus:ring-black/10;
+           focus:outline-none focus:border-black focus:border-b-2;
+  }
+  textarea.input-base {
+    @apply h-auto py-3;
   }
 }
 
@@ -170,13 +172,15 @@
   .text-balance {
     text-wrap: balance;
   }
-  /* Skeleton shimmer */
-  .skeleton {
-    @apply bg-cream-200 animate-shimmer rounded-xl;
-    background-image: linear-gradient(
-      90deg,
-      #F0F0F0 0%, #FAFAFA 50%, #F0F0F0 100%
-    );
-    background-size: 200% 100%;
+  .on-dark {
+    color-scheme: dark;
   }
 }
+
+/* Chat launcher sits above the home page's sticky bar while it is shown, and hides in emergency mode. */
+@media (max-width: 767px) {
+  html[data-sticky-cta='on'] .chat-launcher { bottom: 92px; }
+  html[data-sticky-cta='on'] .chat-window { bottom: 148px; }
+}
+html[data-focus-mode='on'] .chat-launcher,
+html[data-focus-mode='on'] .chat-window { display: none; }

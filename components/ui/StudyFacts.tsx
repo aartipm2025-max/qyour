@@ -10,42 +10,41 @@ export const STUDY_FACTS = [
 ]
 
 const KEY_STATS = [
-  { value: '50',    label: 'Patients' },
-  { value: '12',    label: 'Weeks' },
-  { value: '−0.9%', label: 'Avg HbA1c change' },
+  { value: '50',    label: 'patients' },
+  { value: '12',    label: 'weeks' },
+  { value: '−0.9%', label: 'avg HbA1c' },
 ]
 
-/** The 3 key study numbers. Always visible, never collapsed. */
-export function StatCards() {
+/** The 3 key study numbers as large figures separated by thin vertical lines. Always visible. */
+export function StatCards({ inverse = false }: { inverse?: boolean }) {
   return (
-    <div className="grid grid-cols-3 gap-3 md:gap-4">
+    <dl className={`grid grid-cols-3 divide-x ${inverse ? 'divide-white/25' : 'divide-black/15'}`}>
       {KEY_STATS.map(s => (
-        <div key={s.label} className="card text-center py-5 px-2 md:py-6 md:px-4">
-          <p className="font-playfair text-[1.625rem] md:text-[2rem] leading-none font-normal text-brown-900">{s.value}</p>
-          <p className="font-inter text-[10.5px] md:text-[11px] uppercase tracking-[0.1em] text-brown-400 mt-2.5 leading-snug">{s.label}</p>
+        <div key={s.label} className="flex flex-col-reverse items-center text-center px-2 py-2">
+          <dt className={`font-inter text-[13px] md:text-[15px] mt-2 ${inverse ? 'text-white/75' : 'text-brown-400'}`}>{s.label}</dt>
+          <dd className={`font-playfair font-normal leading-none text-[2.5rem] md:text-[4rem] tracking-[-0.02em] ${inverse ? 'text-white' : 'text-brown-900'}`}>
+            {s.value}
+          </dd>
         </div>
       ))}
-    </div>
+    </dl>
   )
 }
 
 /** The study limitation. Must stay visible wherever results are shown. Never collapse it. */
-export function SingleArmNote() {
+export function SingleArmNote({ text = 'Single-arm study without a control group: early evidence, not proof.' }: { text?: string }) {
   return (
-    <div role="note" className="rounded-xl2 border border-black bg-white px-5 py-3.5">
-      <p className="font-inter text-[13px] font-medium text-brown-900">
-        Single-arm study without a control group: early evidence, not proof.
-      </p>
-    </div>
+    <p role="note" className="font-inter text-[15px] md:text-[16px] font-medium text-brown-900">
+      {text}
+    </p>
   )
 }
 
 export function StudyFactList() {
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y divide-black/10">
       {STUDY_FACTS.map(f => (
-        <li key={f} className="body-sm text-brown-700 flex items-start gap-2">
-          <span aria-hidden="true" className="mt-2 w-1.5 h-1.5 rounded-full bg-black shrink-0" />
+        <li key={f} className="py-3 body-base">
           {f}
         </li>
       ))}

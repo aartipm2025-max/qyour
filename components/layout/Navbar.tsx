@@ -40,7 +40,7 @@ export default function Navbar() {
         <nav className="flex items-center justify-between h-16 md:h-20 px-4 md:px-6">
 
           {/* Logo */}
-          <Link href="/" className="font-playfair text-xl font-normal text-black tracking-[0.18em] shrink-0">
+          <Link href="/" className="inline-flex items-center min-h-[44px] font-playfair text-xl font-normal text-black tracking-[0.18em] shrink-0">
             QYOUR
           </Link>
 
@@ -50,7 +50,7 @@ export default function Navbar() {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="font-inter text-[13px] text-neutral-600 hover:text-black transition-colors duration-200"
+                  className="font-inter text-[15px] text-brown-800 hover:text-black hover:underline underline-offset-[6px] decoration-1 transition-colors duration-200"
                 >
                   {link.label}
                 </Link>
@@ -60,15 +60,15 @@ export default function Navbar() {
 
           {/* Right actions */}
           <div className="flex items-center gap-3">
-            {/* The only "Take the AI assessment" entry point (desktop) */}
-            <Link href="/quiz" className="hidden md:inline-flex btn-dark py-2 px-4 text-[12.5px] whitespace-nowrap">
-              Take the AI assessment
+            {/* Quiz action (same label as the home hero and mobile sticky bar) */}
+            <Link href="/quiz" className="hidden md:inline-flex btn-primary px-6 text-[15px] whitespace-nowrap">
+              Check your fit - 2 min
             </Link>
 
             {/* Mobile hamburger */}
             <button
               onClick={() => setOpen(!open)}
-              className="lg:hidden p-2 text-black hover:text-neutral-600 transition-colors"
+              className="lg:hidden w-11 h-11 -mr-2 flex items-center justify-center text-black hover:text-neutral-600 transition-colors"
               aria-label="Toggle menu"
               aria-expanded={open}
             >
@@ -85,15 +85,15 @@ export default function Navbar() {
                 key={link.href}
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="block py-3 font-inter text-[15px] text-black hover:text-neutral-600 border-b border-black/[0.06] transition-colors"
+                className="block py-3.5 font-inter text-[17px] text-black hover:text-neutral-600 border-b border-black/[0.06] transition-colors"
               >
                 {link.label}
               </Link>
             ))}
             <div className="pt-4">
               {/* Same button as desktop */}
-              <Link href="/quiz" className="btn-dark w-full justify-center" onClick={() => setOpen(false)}>
-                Take the AI assessment
+              <Link href="/quiz" className="btn-primary w-full" onClick={() => setOpen(false)}>
+                Check your fit - 2 min
               </Link>
             </div>
           </div>

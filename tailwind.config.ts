@@ -24,34 +24,32 @@ const config: Config = {
           100: '#F7F7F7',
           200: '#EBEBEB',
         },
-        // Taupe accents
+        // Strictly black, white and greys. Every grey used for text is ≥ 7:1 on white (WCAG AA+).
         taupe: {
-          400: '#C0AE9E',
-          500: '#A89888',
-          600: '#907870',
+          400: '#8C8C8C',
+          500: '#6E6E6E',
+          600: '#595959',
         },
         // Text scale
         brown: {
-          400: '#6b6b6b',
-          600: '#3d3d3d',
-          700: '#2a2a2a',
-          800: '#1a1a1a',
-          900: '#000000',
+          400: '#595959',
+          600: '#333333',
+          700: '#1F1F1F',
+          800: '#151515',
+          900: '#111111',
         },
-        // Sage — success / positive health
+        // Former accent colours, mapped to greys so nothing on the site is coloured.
         sage: {
-          100: '#D8EDD6',
-          600: '#4A7C3F',
+          100: '#F2F2F2',
+          600: '#111111',
         },
-        // Terracotta — warning
         terracotta: {
-          100: '#F5E4DA',
-          500: '#C4714A',
+          100: '#F2F2F2',
+          500: '#595959',
         },
-        // Coral — error (soft)
         coral: {
-          100: '#FDE6E0',
-          600: '#C85A40',
+          100: '#F2F2F2',
+          600: '#111111',
         },
       },
       fontFamily: {
@@ -59,19 +57,19 @@ const config: Config = {
         inter:    ['var(--font-inter)', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
       },
       fontSize: {
-        // Refined scale: smaller, lighter display type with tighter tracking.
-        'hero':    ['2.875rem', { lineHeight: '1.12', letterSpacing: '-0.025em' }], // 46px
-        'hero-sm': ['2.125rem', { lineHeight: '1.15', letterSpacing: '-0.02em' }],  // 34px
-        'h2':      ['2rem',     { lineHeight: '1.2',  letterSpacing: '-0.02em' }],  // 32px
-        'h2-sm':   ['1.625rem', { lineHeight: '1.25', letterSpacing: '-0.015em' }], // 26px
-        'h3':      ['1.375rem', { lineHeight: '1.3',  letterSpacing: '-0.01em' }],  // 22px
-        'h3-sm':   ['1.25rem',  { lineHeight: '1.3',  letterSpacing: '-0.01em' }],  // 20px
-        'h4':      ['1.125rem', { lineHeight: '1.4' }],                             // 18px
-        'h4-sm':   ['1.0625rem',{ lineHeight: '1.4' }],                             // 17px
-        'lg-body': ['1.0625rem',{ lineHeight: '1.65' }],                            // 17px
-        'body':    ['0.9375rem',{ lineHeight: '1.65' }],                            // 15px
-        'sm-body': ['0.8125rem',{ lineHeight: '1.55' }],                            // 13px
-        'caption': ['0.6875rem',{ lineHeight: '1.45' }],                            // 11px
+        // Editorial scale: serif display, 17–18px body at line-height 1.6.
+        'hero':    ['3.5rem',   { lineHeight: '1.08', letterSpacing: '-0.025em' }], // 56px
+        'hero-sm': ['2.375rem', { lineHeight: '1.12', letterSpacing: '-0.02em' }],  // 38px
+        'h2':      ['2.5rem',   { lineHeight: '1.15', letterSpacing: '-0.02em' }],  // 40px
+        'h2-sm':   ['1.875rem', { lineHeight: '1.2',  letterSpacing: '-0.015em' }], // 30px
+        'h3':      ['1.625rem', { lineHeight: '1.25', letterSpacing: '-0.01em' }],  // 26px
+        'h3-sm':   ['1.375rem', { lineHeight: '1.3',  letterSpacing: '-0.01em' }],  // 22px
+        'h4':      ['1.1875rem',{ lineHeight: '1.4' }],                             // 19px
+        'h4-sm':   ['1.125rem', { lineHeight: '1.4' }],                             // 18px
+        'lg-body': ['1.25rem',  { lineHeight: '1.6' }],                             // 20px
+        'body':    ['1.0625rem',{ lineHeight: '1.6' }],                             // 17px (18px on desktop via .body-base)
+        'sm-body': ['0.9375rem',{ lineHeight: '1.55' }],                            // 15px
+        'caption': ['0.8125rem',{ lineHeight: '1.45' }],                            // 13px
       },
       spacing: {
         '18': '4.5rem',

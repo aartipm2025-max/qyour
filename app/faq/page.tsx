@@ -54,7 +54,7 @@ const faqs = [
 export default function FAQPage() {
   return (
     <>
-      <section className="pt-24 md:pt-28 pb-12 bg-gradient-hero px-4">
+      <section className="pt-24 md:pt-28 pb-12 px-4">
         <div className="container-content max-w-2xl mx-auto text-center space-y-6">
           <h1 className="heading-1">Frequently Asked Questions</h1>
           <p className="body-lg">About QYOUR, a portfolio prototype.</p>
@@ -62,8 +62,8 @@ export default function FAQPage() {
       </section>
 
       <section className="section bg-white">
-        <div className="container-content max-w-3xl mx-auto space-y-4">
-          <SingleArmNote />
+        <div className="container-content max-w-3xl mx-auto">
+          <div className="mb-10"><SingleArmNote /></div>
           {faqs.map(faq => (
             <Expandable key={faq.q} title={faq.q} summary={faq.summary} as="h3">
               <p className="body-base text-brown-700">{faq.a}</p>
@@ -72,7 +72,7 @@ export default function FAQPage() {
         </div>
       </section>
 
-      <section className="section bg-cream-100">
+      <section className="section border-t border-black/[0.12]">
         <div className="container-content max-w-2xl mx-auto text-center space-y-6">
           <h2 className="heading-2">Still Have Questions?</h2>
           <Link href="/contact" className="btn-primary">

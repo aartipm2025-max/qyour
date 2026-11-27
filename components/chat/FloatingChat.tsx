@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { X, Send, Loader2 } from 'lucide-react'
+import { X, Send, Loader2, MessageCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ChatResponse } from '@/lib/ai/types'
 
@@ -90,33 +90,25 @@ export default function FloatingChat() {
 
   return (
     <>
-      {/* Floating button — "Ask me anything" */}
+      {/* Chat launcher: a small round icon button. On the home page (mobile) it sits above the sticky bar. */}
       <button
         onClick={() => setOpen(!open)}
-        aria-label="Open chat"
+        aria-label={open ? 'Close chat' : 'Open chat: ask about QYOUR, diet or activity'}
         aria-expanded={open}
         className={cn(
-          'fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50',
+          'chat-launcher fixed bottom-4 right-4 md:bottom-6 md:right-6 z-50',
+          'w-11 h-11 md:w-12 md:h-12 rounded-full',
           'bg-black text-white shadow-modal',
-          'flex items-center gap-2',
-          'px-4 py-2.5 sm:px-5 sm:py-3 rounded-pill',
-          'font-inter text-xs sm:text-sm font-medium tracking-wide',
-          'transition-all duration-300 hover:bg-neutral-800 hover:scale-105',
+          'flex items-center justify-center',
+          'transition-colors duration-200 hover:bg-neutral-800',
         )}
       >
-        {open ? (
-          <>
-            <X size={16} />
-            <span>Close</span>
-          </>
-        ) : (
-          <span>Ask me anything</span>
-        )}
+        {open ? <X size={18} aria-hidden="true" /> : <MessageCircle size={20} strokeWidth={1.75} aria-hidden="true" />}
       </button>
 
       {/* Chat window */}
       {open && (
-        <div className="fixed bottom-16 right-4 sm:bottom-20 sm:right-6 z-50 w-[360px] max-w-[calc(100vw-2rem)] bg-white rounded-xl3 shadow-modal flex flex-col overflow-hidden animate-fade-up">
+        <div className="chat-window fixed bottom-[72px] right-4 md:bottom-[84px] md:right-6 z-50 w-[360px] max-w-[calc(100vw-2rem)] bg-white rounded-xl3 shadow-modal flex flex-col overflow-hidden animate-fade-up">
           {/* Header */}
           <div className="bg-black px-5 py-4 flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
@@ -183,7 +175,7 @@ export default function FloatingChat() {
               placeholder="Ask about QYOUR, diet or activity..."
               aria-label="Your question"
               maxLength={1500}
-              className="flex-1 bg-cream-50 border border-cream-200 rounded-pill px-4 py-2 text-sm font-inter text-black placeholder:text-neutral-400 focus:outline-none focus:border-black"
+              className="flex-1 bg-cream-50 border border-cream-200 rounded-pill px-4 py-2 text-sm font-inter text-black placeholder:text-neutral-500 focus:outline-none focus:border-black"
             />
             <button
               onClick={send}

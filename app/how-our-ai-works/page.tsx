@@ -53,20 +53,20 @@ const LAYERS = [
 export default function HowOurAiWorksPage() {
   return (
     <>
-      <section className="pt-24 md:pt-28 pb-12 bg-gradient-hero px-4">
+      <section className="pt-24 md:pt-28 pb-12 px-4">
         <div className="container-content max-w-3xl mx-auto text-center space-y-6">
           <h1 className="heading-1">How Our AI Works</h1>
           <p className="body-lg max-w-2xl mx-auto">
             Safety checks run in code before and after the AI. The AI only gives general information.
           </p>
-          <p role="note" className="body-sm text-brown-900 font-medium border border-gray-200 rounded-xl2 px-4 py-3 max-w-2xl mx-auto">
+          <p role="note" className="font-inter text-[16px] font-medium text-brown-900 max-w-2xl mx-auto">
             {AI_DISCLAIMER}
           </p>
         </div>
       </section>
 
       <section className="section bg-white">
-        <div className="container-content max-w-3xl mx-auto space-y-4">
+        <div className="container-content max-w-3xl mx-auto">
           <Expandable title="What each AI feature does" summary="Quiz tips, grounded chat, and a glucose trend description.">
             <ul className="space-y-3">
               {FEATURES.map(f => (
@@ -86,7 +86,7 @@ export default function HowOurAiWorksPage() {
                   <div className="min-w-0">
                     <p className="font-inter text-sm font-semibold text-brown-900">{l.name}</p>
                     <p className="body-sm text-brown-700">{l.what}</p>
-                    <p className="font-mono text-xs text-brown-500 break-all">{l.file}</p>
+                    <p className="font-mono text-[13px] text-brown-400 break-all">{l.file}</p>
                   </div>
                 </li>
               ))}
@@ -111,7 +111,7 @@ export default function HowOurAiWorksPage() {
                 <p className="font-inter text-sm font-semibold text-brown-900 mb-2">Total per run</p>
                 <ul className="flex flex-wrap gap-2">
                   {results.totalsPerRun.map((t, i) => (
-                    <li key={i} className="rounded-xl bg-cream-100 px-3 py-2 font-inter text-sm text-brown-900">
+                    <li key={i} className="font-inter text-[17px] text-brown-900 pr-6">
                       Run {i + 1}: {t.passed}/{t.total}
                     </li>
                   ))}
@@ -140,7 +140,7 @@ export default function HowOurAiWorksPage() {
                   Each case across {results.runs} runs ({unstable.length} unstable)
                 </p>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left font-inter text-xs">
+                  <table className="w-full text-left font-inter text-[14px]">
                     <thead>
                       <tr className="border-b border-cream-200 text-brown-600">
                         <th scope="col" className="py-1.5 pr-3 font-semibold">Case</th>

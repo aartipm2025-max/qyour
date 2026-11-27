@@ -53,7 +53,7 @@ export function Toaster() {
           </div>
           <button
             onClick={() => setToasts(prev => prev.filter(x => x.id !== t.id))}
-            className="text-brown-400 hover:text-brown-900 transition-colors shrink-0"
+            className="w-11 h-11 -m-3 flex items-center justify-center text-brown-400 hover:text-brown-900 transition-colors shrink-0"
           >
             <X size={16} />
           </button>

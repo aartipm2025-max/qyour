@@ -3,7 +3,7 @@ import Expandable from '@/components/ui/Expandable'
 export default function AboutPage() {
   return (
     <>
-      <section className="pt-24 md:pt-28 pb-12 bg-gradient-hero px-4">
+      <section className="pt-24 md:pt-28 pb-12 px-4">
         <div className="container-content max-w-3xl mx-auto text-center space-y-6">
           <h1 className="heading-1">About QYOUR</h1>
           <p className="body-lg max-w-2xl mx-auto">
@@ -18,7 +18,7 @@ export default function AboutPage() {
       </section>
 
       <section className="section bg-white">
-        <div className="container-content max-w-3xl mx-auto space-y-4">
+        <div className="container-content max-w-3xl mx-auto">
           <Expandable title="What we stand for" summary="Honest claims, patients first, full transparency.">
             <ul className="space-y-4">
               {[

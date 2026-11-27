@@ -23,7 +23,7 @@ const STEPS = [
 export default function HowItWorksPage() {
   return (
     <>
-      <section className="pt-24 md:pt-28 pb-12 bg-gradient-hero px-4">
+      <section className="pt-24 md:pt-28 pb-12 px-4">
         <div className="container-content max-w-3xl mx-auto text-center space-y-6">
           <h1 className="heading-1">How It Works</h1>
           <p className="body-lg max-w-2xl mx-auto">{PATH_STEPS.join(' → ')}</p>
@@ -31,7 +31,7 @@ export default function HowItWorksPage() {
       </section>
 
       <section className="section bg-white">
-        <div className="container-content max-w-3xl mx-auto space-y-4">
+        <div className="container-content max-w-3xl mx-auto">
           {PATH_STEPS.map((title, i) => (
             <Expandable key={title} title={`${i + 1}. ${title}`} summary={STEPS[i].summary}>
               <p className="body-base text-brown-700">{STEPS[i].detail}</p>

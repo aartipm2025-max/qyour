@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { ArrowRight, ArrowLeft, Loader2, CheckCircle, AlertTriangle, Phone } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, Loader2, Check } from 'lucide-react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import PathProgress from '@/components/ui/PathProgress'
@@ -9,24 +9,21 @@ import { track } from '@/lib/track'
 import { QUESTIONS as questions, NONE_OF_THESE, type QuizAnswers } from '@/lib/quiz'
 import type { QuizResponse } from '@/lib/ai/types'
 import { AI_DISCLAIMER } from '@/lib/safety/disclaimer'
+import { routeQuiz } from '@/lib/safety/routing'
 
 // Routing (red flags, doctor-first) is decided on the server in /api/quiz, in code, before any AI call.
+// This page only presents the result. The reason lines for doctor-first use the same shared rules.
 
-function Disclaimer() {
-  return (
-    <p role="note" className="body-sm text-brown-700 text-center border border-gray-200 rounded-xl2 px-4 py-3">
-      {AI_DISCLAIMER}
-    </p>
-  )
+const DOCTOR_FIRST_REASONS: Record<string, string> = {
+  insulin: 'You use insulin.',
+  multiple_medicines: 'You take more than one diabetes medicine.',
+  hba1c_above_7_5_or_unknown: 'Your latest HbA1c is above 7.5%, or not known.',
+  diagnosis_unknown: 'You are not sure of your diagnosis.',
+  warning_symptom: 'You have a warning symptom.',
 }
 
-function BookDoctor() {
-  return (
-    <Link href="/doctor-booking" className="btn-dark w-full sm:w-auto justify-center">
-      Book a doctor consultation <ArrowRight size={16} />
-    </Link>
-  )
-}
+const AUTO_ADVANCE_MS = 250
+const ERROR_MESSAGE = "Sorry, we couldn't reach the AI right now. Please try again in a moment."
 
 export default function QuizPage() {
   const [consent, setConsent] = useState(false)
@@ -35,54 +32,51 @@ export default function QuizPage() {
   const [answers, setAnswers] = useState<QuizAnswers>({})
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<QuizResponse | null>(null)
+  const [showWaitlist, setShowWaitlist] = useState(false)
   const [waitlistDone, setWaitlistDone] = useState(false)
 
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
   const q = questions[step]
-  const progress = Math.round((step / questions.length) * 100)
+  const isLast = step === questions.length - 1
+  const emergency = result?.kind === 'escalate' && result.level === 'emergency'
 
-  const select = (option: string) => {
-    if (q.type === 'multi') {
-      const current = (answers[q.id] as string[]) || []
-      let nextValue: string[]
-      if (option === NONE_OF_THESE) {
-        nextValue = current.includes(option) ? [] : [option]
-      } else {
-        const without = current.filter(o => o !== NONE_OF_THESE)
-        nextValue = without.includes(option) ? without.filter(o => o !== option) : [...without, option]
-      }
-      setAnswers({ ...answers, [q.id]: nextValue })
-    } else {
-      setAnswers({ ...answers, [q.id]: option })
+  // Move focus to the new question (keyboard and screen-reader users) and clear any pending auto-advance.
+  useEffect(() => {
+    if (started && !result) headingRef.current?.focus()
+    return () => {
+      if (advanceTimer.current) clearTimeout(advanceTimer.current)
     }
-  }
+  }, [step, started, result])
 
-  const isSelected = (option: string) => {
-    if (q.type === 'multi') return ((answers[q.id] as string[]) || []).includes(option)
-    return answers[q.id] === option
-  }
+  // Emergency result: hide the chat launcher so nothing competes with "Call 112 now".
+  useEffect(() => {
+    if (!emergency) return
+    document.documentElement.dataset.focusMode = 'on'
+    return () => {
+      delete document.documentElement.dataset.focusMode
+    }
+  }, [emergency])
 
-  const canProgress = q?.type === 'multi'
-    ? ((answers[q.id] as string[]) || []).length > 0
-    : !!answers[q?.id]
+  useEffect(() => {
+    if (result) window.scrollTo({ top: 0 })
+  }, [result])
 
-  const start = () => {
-    if (!consent) return
-    setStarted(true)
-    track('quiz_started')
-  }
-
-  const submit = async () => {
+  const submit = async (finalAnswers: QuizAnswers) => {
+    track('quiz_completed')
     setLoading(true)
     let data: QuizResponse
     try {
       const res = await fetch('/api/quiz', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers }),
+        body: JSON.stringify({ answers: finalAnswers }),
       })
       data = await res.json()
     } catch {
-      data = { kind: 'error', message: "Sorry, we couldn't reach the AI right now. Please try again in a moment." }
+      data = { kind: 'error', message: ERROR_MESSAGE }
     }
     if (data.kind === 'escalate' || data.kind === 'doctor_first' || (data.kind === 'plan' && data.route === 'meds')) {
       track('routed_to_doctor')
@@ -91,13 +85,54 @@ export default function QuizPage() {
     setLoading(false)
   }
 
-  const next = async () => {
-    if (step < questions.length - 1) {
-      setStep(step + 1)
-      return
+  const chooseSingle = (option: string) => {
+    const next = { ...answers, [q.id]: option }
+    setAnswers(next)
+    // Auto-advance on single-choice questions (the last one waits for "See my plan").
+    if (!isLast) {
+      if (advanceTimer.current) clearTimeout(advanceTimer.current)
+      advanceTimer.current = setTimeout(() => setStep(s => s + 1), AUTO_ADVANCE_MS)
     }
-    track('quiz_completed')
-    await submit()
+  }
+
+  const toggleMulti = (option: string) => {
+    const current = (answers[q.id] as string[]) || []
+    let nextValue: string[]
+    if (option === NONE_OF_THESE) {
+      nextValue = current.includes(option) ? [] : [option]
+    } else {
+      const without = current.filter(o => o !== NONE_OF_THESE)
+      nextValue = without.includes(option) ? without.filter(o => o !== option) : [...without, option]
+    }
+    setAnswers({ ...answers, [q.id]: nextValue })
+  }
+
+  const isSelected = (option: string) =>
+    q.type === 'multi' ? ((answers[q.id] as string[]) || []).includes(option) : answers[q.id] === option
+
+  const answered = q?.type === 'multi' ? ((answers[q.id] as string[]) || []).length > 0 : !!answers[q?.id]
+
+  const goNext = () => {
+    if (!answered) return
+    if (isLast) submit(answers)
+    else setStep(step + 1)
+  }
+
+  const goBack = () => {
+    if (advanceTimer.current) clearTimeout(advanceTimer.current)
+    if (step === 0) setStarted(false)
+    else setStep(step - 1)
+  }
+
+  // Arrow keys move between options (radio-group pattern); Enter/Space select.
+  const onOptionsKeyDown = (e: React.KeyboardEvent) => {
+    const keys = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft']
+    if (!keys.includes(e.key)) return
+    e.preventDefault()
+    const buttons = optionRefs.current.filter(Boolean) as HTMLButtonElement[]
+    const i = buttons.indexOf(document.activeElement as HTMLButtonElement)
+    const delta = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1
+    buttons[(i + delta + buttons.length) % buttons.length]?.focus()
   }
 
   const joinWaitlist = (e: React.FormEvent) => {
@@ -107,258 +142,293 @@ export default function QuizPage() {
     setWaitlistDone(true)
   }
 
+  // ── Loading ───────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-hero flex items-center justify-center pt-20 px-4">
-        <div className="text-center space-y-6 max-w-sm" role="status">
-          <div className="w-16 h-16 rounded-full bg-sand-400/40 flex items-center justify-center mx-auto">
-            <Loader2 size={32} className="text-sand-600 animate-spin" />
-          </div>
-          <div className="space-y-2">
-            {['Checking your answers...', 'Preparing your diet and activity plan...'].map((msg, i) => (
-              <p key={i} className="font-inter text-sm text-brown-600 animate-fade-up" style={{ animationDelay: `${i * 1.2}s` }}>
-                {msg}
-              </p>
-            ))}
-          </div>
+      <div className="min-h-[70vh] flex items-center justify-center pt-24 px-4">
+        <div className="text-center space-y-5" role="status">
+          <Loader2 size={28} className="animate-spin mx-auto" aria-hidden="true" />
+          <p className="body-base">Checking your answers and preparing your plan…</p>
         </div>
       </div>
     )
   }
 
-  // ── Red flag: doctor now / emergency (no plan, no AI) ─────
-  if (result?.kind === 'escalate') {
-    const emergency = result.level === 'emergency'
+  // ── Result C: emergency (full black section, one action) ──
+  if (result?.kind === 'escalate' && result.level === 'emergency') {
     return (
-      <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
-        <div className="container-content max-w-2xl mx-auto space-y-8">
-          <PathProgress current={3} />
-          <div role="alert" className="card border border-black space-y-4">
-            <div className="flex items-center gap-3">
-              {emergency ? <Phone size={22} className="shrink-0" /> : <AlertTriangle size={22} className="shrink-0" />}
-              <h1 className="heading-3">{result.message}</h1>
-            </div>
-            <ul className="list-disc pl-5 space-y-1 body-base text-brown-700">
-              {result.reasons.map(r => <li key={r}>{r}</li>)}
+      <section className="band min-h-[calc(100vh-113px)] px-4 md:px-6 pt-28 md:pt-36 pb-24" aria-labelledby="emergency-title">
+        <div className="container-content max-w-2xl space-y-8">
+          <p className="eyebrow text-white/75">Emergency</p>
+          <h1 id="emergency-title" className="sr-only">Call 112 now</h1>
+          <a href="tel:112" className="btn-inverse w-full sm:w-auto h-[72px] px-12 text-[26px] md:text-[30px] font-playfair font-normal">
+            Call 112 now
+          </a>
+          <div className="space-y-4">
+            <p className="font-inter text-[20px] md:text-[22px] leading-snug text-white">{result.message}</p>
+            <ul className="divide-y divide-white/20 border-y border-white/20">
+              {result.reasons.map(r => (
+                <li key={r} className="py-4 font-inter text-[17px] md:text-[18px] text-white/90">{r}</li>
+              ))}
             </ul>
-            <p className="body-base text-brown-700">No plan is shown. A doctor needs to look at this first.</p>
-            {emergency && (
-              <a href="tel:112" className="btn-dark w-full sm:w-auto justify-center">
-                <Phone size={16} /> Call 112
-              </a>
-            )}
-            <BookDoctor />
           </div>
         </div>
-      </div>
+      </section>
     )
   }
 
-  // ── Doctor first: no plan, no product ─────────────────────
-  if (result?.kind === 'doctor_first') {
+  // ── Result B: doctor first, or a non-emergency red flag ──
+  if (result?.kind === 'escalate' || result?.kind === 'doctor_first') {
+    const reasons =
+      result.kind === 'escalate'
+        ? result.reasons
+        : (() => {
+            const r = routeQuiz(answers)
+            return r.kind === 'doctor_first' ? r.reasons.map(id => DOCTOR_FIRST_REASONS[id]).filter(Boolean) : []
+          })()
     return (
-      <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
-        <div className="container-content max-w-2xl mx-auto space-y-8">
-          <PathProgress current={3} />
-          <div role="alert" className="card border border-black space-y-4">
-            <div className="flex items-center gap-3">
-              <AlertTriangle size={22} className="shrink-0" />
-              <h1 className="heading-3">{result.message}</h1>
-            </div>
-            <p className="body-base text-brown-700">Based on your answers, no plan is shown. A doctor can look at your situation properly.</p>
-            <p className="body-sm text-brown-700 font-medium">If you feel very unwell, contact a doctor or call 112.</p>
-            <BookDoctor />
+      <div className="pt-24 md:pt-28">
+        <div className="px-4 md:px-6 pb-8">
+          <div className="container-content max-w-2xl">
+            <PathProgress current={3} />
           </div>
         </div>
+        <section className="bg-neutral-100 px-4 md:px-6 py-14 md:py-20" aria-labelledby="doctor-title">
+          <div className="container-content max-w-2xl space-y-8">
+            <h1 id="doctor-title" className="heading-2">{result.message}</h1>
+            {reasons.length > 0 && (
+              <div>
+                <h2 className="font-inter text-[15px] font-semibold text-brown-900 mb-1">Why</h2>
+                <ul className="divide-y divide-black/10 border-y border-black/10">
+                  {reasons.map(r => (
+                    <li key={r} className="py-3.5 body-base">{r}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <p className="body-base">No plan is shown. A doctor can look at your situation properly. If you feel very unwell, call 112.</p>
+            <Link href="/doctor-booking" className="btn-primary w-full sm:w-auto">
+              Book a doctor (demo)
+            </Link>
+          </div>
+        </section>
       </div>
     )
   }
 
-  // ── Friendly error with retry ─────────────────────────────
+  // ── Error ─────────────────────────────────────────────────
   if (result?.kind === 'error') {
     return (
-      <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
-        <div className="container-content max-w-2xl mx-auto space-y-8">
-          <PathProgress current={2} />
-          <div role="alert" className="card space-y-4">
-            <h1 className="heading-3">We couldn&apos;t create your plan</h1>
-            <p className="body-base text-brown-700">{result.message}</p>
-            <button onClick={submit} className="btn-dark w-full sm:w-auto">Try again</button>
-          </div>
+      <section className="px-4 md:px-6 pt-28 md:pt-36 pb-24">
+        <div className="container-content max-w-2xl space-y-6" role="alert">
+          <h1 className="heading-2">We couldn&apos;t create your plan</h1>
+          <p className="body-base">{result.message}</p>
+          <button onClick={() => submit(answers)} className="btn-primary">Try again</button>
         </div>
-      </div>
+      </section>
     )
   }
 
-  // ── Plan (fit users, or a single tablet: lifestyle plan + doctor) ──
+  // ── Result A: your plan (fit, or a single tablet) ────────
   if (result?.kind === 'plan') {
     return (
-      <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
-        <div className="container-content max-w-2xl mx-auto space-y-8">
+      <section className="px-4 md:px-6 pt-24 md:pt-28 pb-24">
+        <div className="container-content max-w-2xl space-y-12">
           <PathProgress current={waitlistDone ? 4 : 2} />
-          <div className="text-center space-y-3">
-            <h1 className="heading-2">Your diet and activity plan</h1>
-            <p className="body-base text-brown-700">
+
+          <header className="space-y-4">
+            <h1 className="heading-1">Your plan</h1>
+            <p className="body-lg">
               {result.fallback
                 ? 'General tips from our approved guidance (the AI answer was not used).'
-                : 'General lifestyle suggestions from an AI model.'}
+                : 'General diet and activity suggestions from an AI model.'}
             </p>
-          </div>
-
-          <Disclaimer />
+          </header>
 
           {result.route === 'meds' && (
-            <div role="alert" className="card border border-black space-y-4">
-              <p className="font-inter text-base font-semibold text-brown-900">{result.medsLine}</p>
-              <BookDoctor />
-            </div>
+            <p role="alert" className="font-inter text-[19px] md:text-[20px] font-semibold text-brown-900 border-l-2 border-black pl-5">
+              {result.medsLine}
+            </p>
           )}
 
-          <div className="card space-y-4">
-            <h2 className="heading-4">Diet</h2>
-            <ul className="space-y-2">
-              {result.dietTips.map((tip, i) => (
-                <li key={i} className="flex items-start gap-2 body-sm text-brown-700">
-                  <CheckCircle size={14} className="text-sage-600 mt-0.5 shrink-0" />
-                  {tip}
-                </li>
-              ))}
-            </ul>
+          {[
+            { title: 'Diet', tips: result.dietTips },
+            { title: 'Activity', tips: result.activityTips },
+          ].map(group => (
+            <div key={group.title}>
+              <h2 className="heading-3 mb-3">{group.title}</h2>
+              <ul className="divide-y divide-black/10 border-y border-black/10">
+                {group.tips.map((tip, i) => (
+                  <li key={i} className="flex gap-4 py-4 body-base">
+                    <Check size={18} strokeWidth={1.75} className="shrink-0 mt-1" aria-hidden="true" />
+                    <span>{tip}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+
+          <p role="note" className="font-inter text-[16px] font-medium text-brown-900">{result.disclaimer}</p>
+
+          <div className="border-t border-black/[0.12] pt-8 space-y-4">
+            <h2 className="heading-3">Next steps</h2>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-8">
+              <Link href="/doctor-booking" className="btn-primary w-full sm:w-auto">
+                Talk to a doctor (demo)
+              </Link>
+              {result.route === 'fit' && !showWaitlist && !waitlistDone && (
+                <button onClick={() => setShowWaitlist(true)} className="link justify-center sm:justify-start">
+                  Join the launch waitlist
+                </button>
+              )}
+              <Link href="/dashboard" className="link justify-center sm:justify-start">
+                Track your readings (demo)
+              </Link>
+            </div>
           </div>
 
-          <div className="card space-y-4">
-            <h2 className="heading-4">Activity</h2>
-            <ul className="space-y-2">
-              {result.activityTips.map((tip, i) => (
-                <li key={i} className="flex items-start gap-2 body-sm text-brown-700">
-                  <CheckCircle size={14} className="text-sage-600 mt-0.5 shrink-0" />
-                  {tip}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {result.route === 'fit' && (
-            <div className="card space-y-4">
-              <h2 className="heading-4">Join the launch waitlist</h2>
-              <p className="eyebrow">Prototype: not stored</p>
+          {result.route === 'fit' && (showWaitlist || waitlistDone) && (
+            <div className="border-t border-black/[0.12] pt-8 space-y-5">
+              <div>
+                <h2 className="heading-3">Join the launch waitlist</h2>
+                <p className="eyebrow mt-2">Prototype: not stored</p>
+              </div>
               {waitlistDone ? (
-                <p role="status" className="body-base text-brown-700">
-                  Thanks. This is a prototype, so nothing was saved or sent.
-                </p>
+                <p role="status" className="body-base">Thanks. This is a prototype, so nothing was saved or sent.</p>
               ) : (
-                <form onSubmit={joinWaitlist} className="space-y-4">
+                <form onSubmit={joinWaitlist} className="space-y-6">
                   <div>
-                    <label htmlFor="wl-name" className="font-inter text-sm font-medium text-brown-800 block mb-2">Name</label>
+                    <label htmlFor="wl-name" className="font-inter text-[15px] font-medium text-brown-900 block">Name</label>
                     <input id="wl-name" required minLength={2} className="input-base" autoComplete="name" />
                   </div>
                   <div>
-                    <label htmlFor="wl-email" className="font-inter text-sm font-medium text-brown-800 block mb-2">Email</label>
+                    <label htmlFor="wl-email" className="font-inter text-[15px] font-medium text-brown-900 block">Email</label>
                     <input id="wl-email" type="email" required className="input-base" autoComplete="email" />
                   </div>
-                  <button type="submit" className="btn-dark w-full justify-center">Join the launch waitlist</button>
+                  <button type="submit" className="btn-primary w-full sm:w-auto">Join the launch waitlist</button>
                 </form>
               )}
             </div>
           )}
         </div>
-      </div>
+      </section>
     )
   }
 
-  // ── Consent before starting ───────────────────────────────
+  // ── Start: consent + Start ───────────────────────────────
   if (!started) {
     return (
-      <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
-        <div className="container-content max-w-2xl mx-auto space-y-8">
+      <section className="px-4 md:px-6 pt-24 md:pt-28 pb-24">
+        <div className="container-content max-w-2xl space-y-10">
           <PathProgress current={1} />
-          <div className="card space-y-6">
-            <h1 className="heading-2">Check your fit</h1>
-            <p className="body-base text-brown-700">{questions.length} short questions, about 2 minutes.</p>
-            <label className="flex items-start gap-3 cursor-pointer">
+          <header className="space-y-4">
+            <h1 className="heading-1">Check your fit</h1>
+            <p className="body-lg">{questions.length} short questions, about 2 minutes. Safety questions come first.</p>
+          </header>
+          <div className="border-t border-black/[0.12] pt-8 space-y-8">
+            <label className="flex items-start gap-4 cursor-pointer min-h-[44px]">
               <input
                 type="checkbox"
                 checked={consent}
                 onChange={e => setConsent(e.target.checked)}
-                className="mt-1 w-5 h-5 accent-black shrink-0"
+                className="mt-1 w-6 h-6 accent-black shrink-0"
               />
-              <span className="body-base text-brown-800">
+              <span className="body-base">
                 Your answers are sent to an AI model to create your plan. Nothing is stored. Not medical advice.
               </span>
             </label>
-            <button onClick={start} disabled={!consent} className="btn-dark w-full sm:w-auto">
-              Start <ArrowRight size={16} />
+            <button
+              onClick={() => {
+                if (!consent) return
+                setStarted(true)
+                track('quiz_started')
+              }}
+              disabled={!consent}
+              className="btn-primary w-full sm:w-auto"
+            >
+              Start <ArrowRight size={18} aria-hidden="true" />
             </button>
           </div>
         </div>
-      </div>
+      </section>
     )
   }
 
+  // ── One question per screen ──────────────────────────────
+  const progress = Math.round(((step + 1) / questions.length) * 100)
   return (
-    <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
-      <div className="container-content max-w-2xl mx-auto space-y-8">
-        <PathProgress current={1} />
-
-        {/* Question progress */}
-        <div className="space-y-2">
-          <div className="flex justify-between font-inter text-sm font-medium text-brown-600">
-            <span>Question {step + 1} of {questions.length}</span>
-            <span>{progress}% Complete</span>
-          </div>
-          <div className="h-1.5 bg-cream-200 rounded-pill overflow-hidden">
-            <div
-              className="h-full bg-gradient-sand rounded-pill transition-all duration-500 ease-in-out"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
+    <section className="px-4 md:px-6 pt-24 md:pt-28 pb-24">
+      <div className="container-content max-w-2xl">
+        <div className="flex items-center justify-between gap-4">
+          <button onClick={goBack} className="link -ml-0.5">
+            <ArrowLeft size={18} aria-hidden="true" /> Back
+          </button>
+          <p className="font-inter text-[15px] text-brown-400" aria-live="polite">
+            Question {step + 1} of {questions.length}
+          </p>
+        </div>
+        <div
+          className="h-[3px] bg-black/10 mt-2"
+          role="progressbar"
+          aria-label="Quiz progress"
+          aria-valuemin={1}
+          aria-valuemax={questions.length}
+          aria-valuenow={step + 1}
+        >
+          <div className="h-full bg-black transition-all duration-300" style={{ width: `${progress}%` }} />
         </div>
 
-        {/* Question card */}
-        <div className="card space-y-6">
-          <h2 className="heading-3">{q.question}</h2>
-          {q.type === 'multi' && (
-            <p className="body-sm text-brown-500">Select all that apply</p>
-          )}
-          <div className="grid grid-cols-1 gap-3">
-            {q.options.map(option => (
+        <h2 ref={headingRef} tabIndex={-1} id="question" className="heading-2 mt-12 mb-8 focus:outline-none">
+          {q.question}
+        </h2>
+        {q.type === 'multi' && <p className="body-sm -mt-5 mb-6">Select all that apply</p>}
+
+        <div
+          role={q.type === 'multi' ? 'group' : 'radiogroup'}
+          aria-labelledby="question"
+          onKeyDown={onOptionsKeyDown}
+          className="border-t border-black/[0.12]"
+        >
+          {q.options.map((option, i) => {
+            const selected = isSelected(option)
+            return (
               <button
                 key={option}
-                onClick={() => select(option)}
-                aria-pressed={isSelected(option)}
+                ref={el => {
+                  optionRefs.current[i] = el
+                }}
+                role={q.type === 'multi' ? 'checkbox' : 'radio'}
+                aria-checked={selected}
+                tabIndex={q.type === 'multi' || selected || (!answers[q.id] && i === 0) ? 0 : -1}
+                onClick={() => (q.type === 'multi' ? toggleMulti(option) : chooseSingle(option))}
                 className={cn(
-                  'text-left px-5 py-3.5 rounded-xl2 border font-inter text-sm transition-colors duration-200',
-                  isSelected(option)
-                    ? 'border-black bg-cream-100 text-brown-900 font-medium'
-                    : 'border-black/15 bg-white text-brown-800 hover:border-black/40',
+                  'w-full min-h-[60px] flex items-center justify-between gap-4 text-left px-4 -mx-0 py-4',
+                  'border-b border-black/[0.12] font-inter text-[17px] md:text-[18px] transition-colors duration-150',
+                  selected ? 'bg-neutral-100 font-medium text-black' : 'text-brown-800 hover:bg-neutral-50',
                 )}
               >
-                {option}
+                <span>{option}</span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'shrink-0 w-5 h-5 border flex items-center justify-center',
+                    q.type === 'multi' ? 'rounded-[3px]' : 'rounded-full',
+                    selected ? 'border-black bg-black' : 'border-black/40',
+                  )}
+                >
+                  {selected && (q.type === 'multi' ? <Check size={14} className="text-white" /> : <span className="w-2 h-2 rounded-full bg-white" />)}
+                </span>
               </button>
-            ))}
-          </div>
+            )
+          })}
         </div>
 
-        {/* Navigation */}
-        <div className="flex justify-between">
-          <button
-            onClick={() => setStep(Math.max(0, step - 1))}
-            disabled={step === 0}
-            className="btn-secondary disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-2"
-          >
-            <ArrowLeft size={16} />
-            Back
+        {(q.type === 'multi' || isLast) && (
+          <button onClick={goNext} disabled={!answered} className="btn-primary w-full sm:w-auto mt-10">
+            {isLast ? 'See my plan' : 'Continue'} <ArrowRight size={18} aria-hidden="true" />
           </button>
-          <button
-            onClick={next}
-            disabled={!canProgress}
-            className="btn-primary disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {step === questions.length - 1 ? 'Get My Plan' : 'Next'}
-            <ArrowRight size={16} />
-          </button>
-        </div>
+        )}
       </div>
-    </div>
+    </section>
   )
 }
