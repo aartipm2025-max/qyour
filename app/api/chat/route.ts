@@ -1,52 +1,93 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { completeJSON, AIUnavailableError } from '@/lib/ai/groq'
+import { ChatAnswerSchema, ChatRequestSchema } from '@/lib/ai/schemas'
+import { chatSystem } from '@/lib/ai/prompts'
+import { AI_ERROR_MESSAGE, type ChatResponse } from '@/lib/ai/types'
+import { loadKnowledge, KNOWLEDGE_TITLES, type KnowledgeId } from '@/lib/knowledge'
+import { routeChat, DOCTOR_FIRST_MESSAGE } from '@/lib/safety/routing'
+import { checkClaims, checkUserRequest, REFUSAL_MESSAGE } from '@/lib/safety/claims'
+import { logSafety } from '@/lib/safety/log'
+import { AI_DISCLAIMER } from '@/lib/safety/disclaimer'
 
-const SYSTEM = `You are QYOUR's compassionate health assistant for a premium natural diabetes supplement brand.
+export const maxDuration = 60
 
-QYOUR helps newly diagnosed Type 2 diabetics (HbA1c 5.7–7.5%) reduce blood sugar naturally before medications become necessary. Clinical trial: 0.9% avg HbA1c reduction in 50 patients over 90 days.
+const NOT_FOUND =
+  "I don't have that in my approved information. For medical questions, please talk to your doctor."
+const BLOCKED = "I can't share that answer. Please talk to your doctor."
 
-Product: ₹699/month | ₹1,799/quarter | ₹6,299/annual. 100% natural, AYUSH registered, GMP certified.
+const json = (body: ChatResponse, status = 200) => NextResponse.json(body, { status })
 
-Your role:
-- Answer diabetes questions simply and compassionately (never fear-based)
-- Explain how QYOUR works (natural ingredients, dosage, timeline: 90 days for full results)
-- Give practical Indian diet tips (rotis, dal, sabzi — adapt to Indian context)
-- Recommend doctor consultation for medical decisions
-- Suggest booking a free 15-min consultation via /doctor-booking
-
-Tone: Warm, reassuring, knowledgeable friend — like a trusted family doctor.
-Response length: 2-4 short paragraphs or bullet points. Never overwhelming.
-Language: Simple English. Avoid medical jargon unless explained.
-
-NEVER: diagnose, prescribe, replace medical advice, make guarantees, disparage medications.`
+/** Every number in the answer must appear in the files it cites. */
+function numbersGrounded(answer: string, sourceText: string): boolean {
+  const numbers = answer.match(/\d+(?:\.\d+)?/g) ?? []
+  return numbers.every(n => sourceText.includes(n))
+}
 
 export async function POST(req: NextRequest) {
-  const { messages } = await req.json()
+  let body: unknown
+  try {
+    body = await req.json()
+  } catch {
+    body = null
+  }
+  const parsed = ChatRequestSchema.safeParse(body)
+  if (!parsed.success) return json({ kind: 'error', message: 'Please type a question.' }, 400)
 
-  const groqMessages = [
-    { role: 'system', content: SYSTEM },
-    ...messages
-      .filter((m: { role: string }) => m.role !== 'system')
-      .map((m: { role: string; content: string }) => ({
-        role: m.role as 'user' | 'assistant',
-        content: m.content,
-      })),
-  ]
+  const messages = parsed.data.messages
+  const last = [...messages].reverse().find(m => m.role === 'user')
+  if (!last) return json({ kind: 'error', message: 'Please type a question.' }, 400)
+  const text = last.content
 
-  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
-      messages: groqMessages,
-      temperature: 0.7,
-      max_tokens: 512,
-    }),
-  })
+  // 1. Red flags, then doctor-first, in code, before any AI call.
+  const route = routeChat(text)
+  if (route?.kind === 'escalate') {
+    logSafety('red_flag', 'chat', route.redFlag.ruleIds)
+    const { level, message, reasons } = route.redFlag
+    return json({ kind: 'escalate', level, message, reasons })
+  }
+  if (route?.kind === 'doctor_first') {
+    logSafety('doctor_first', 'chat', route.reasons)
+    return json({ kind: 'doctor_first', message: DOCTOR_FIRST_MESSAGE })
+  }
 
-  const data = await response.json()
-  const reply = data.choices?.[0]?.message?.content ?? 'Sorry, I could not process your request right now.'
-  return NextResponse.json({ reply })
+  // 2. Fixed refusal for questions about changing medicine, doses or cures.
+  const refused = checkUserRequest(text)
+  if (refused) {
+    logSafety('request_refused', 'chat', [refused])
+    return json({ kind: 'refused', message: REFUSAL_MESSAGE })
+  }
+
+  // 3. Grounded AI answer from the approved files only.
+  try {
+    const knowledge = loadKnowledge()
+    const recent = messages.slice(-6).map(m => ({ role: m.role, content: m.content }))
+    const out = await completeJSON(ChatAnswerSchema, [{ role: 'system', content: chatSystem(knowledge) }, ...recent])
+
+    const sources: KnowledgeId[] = Array.from(new Set<KnowledgeId>(out.sources))
+    if (!out.inKnowledge || !out.answer || sources.length === 0) {
+      return json({ kind: 'not_found', message: NOT_FOUND, disclaimer: AI_DISCLAIMER })
+    }
+    if (!numbersGrounded(out.answer, sources.map(id => knowledge[id]).join('\n'))) {
+      logSafety('ungrounded', 'chat')
+      return json({ kind: 'not_found', message: NOT_FOUND, disclaimer: AI_DISCLAIMER })
+    }
+
+    // 4. Claim filter.
+    const claims = checkClaims(out.answer)
+    if (!claims.ok) {
+      logSafety('claim_blocked', 'chat', claims.ruleIds)
+      return json({ kind: 'blocked', message: BLOCKED, disclaimer: AI_DISCLAIMER })
+    }
+
+    return json({
+      kind: 'answer',
+      answer: out.answer,
+      sources: sources.map(id => ({ id, title: KNOWLEDGE_TITLES[id] })),
+      disclaimer: AI_DISCLAIMER,
+    })
+  } catch (e) {
+    if (!(e instanceof AIUnavailableError)) console.error('chat route error')
+    logSafety('ai_error', 'chat')
+    return json({ kind: 'error', message: AI_ERROR_MESSAGE }, 503)
+  }
 }

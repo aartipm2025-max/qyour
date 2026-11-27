@@ -1,94 +1,56 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowRight, ArrowLeft, Loader2, CheckCircle } from 'lucide-react'
+import { ArrowRight, ArrowLeft, Loader2, CheckCircle, AlertTriangle, Phone } from 'lucide-react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
+import PathProgress from '@/components/ui/PathProgress'
+import { track } from '@/lib/track'
+import { QUESTIONS as questions, NONE_OF_THESE, type QuizAnswers } from '@/lib/quiz'
+import type { QuizResponse } from '@/lib/ai/types'
+import { AI_DISCLAIMER } from '@/lib/safety/disclaimer'
 
-const questions = [
-  {
-    id: 'age',
-    question: 'What is your age?',
-    type: 'single',
-    options: ['Under 30', '30–40', '41–50', '51–60', 'Over 60'],
-  },
-  {
-    id: 'hba1c',
-    question: 'What is your most recent HbA1c reading?',
-    type: 'single',
-    options: ['5.7–6.0% (Pre-diabetic)', '6.1–6.5% (Borderline)', '6.6–7.0% (Newly diabetic)', '7.1–7.5% (Elevated)', 'Above 7.5%', "I don't know"],
-  },
-  {
-    id: 'duration',
-    question: 'How recently were you diagnosed?',
-    type: 'single',
-    options: ['Within the last month', '1–3 months ago', '3–6 months ago', '6–12 months ago', 'More than a year ago'],
-  },
-  {
-    id: 'medication',
-    question: 'Are you currently on any diabetes medication?',
-    type: 'single',
-    options: ['No medication yet', 'Metformin only', 'Multiple medications', 'Insulin', 'Other supplements only'],
-  },
-  {
-    id: 'diet',
-    question: 'How would you describe your current diet?',
-    type: 'single',
-    options: ['Mostly home-cooked Indian meals', 'Mix of home & restaurant food', 'Frequently eat outside/processed', 'Vegetarian', 'Vegan'],
-  },
-  {
-    id: 'exercise',
-    question: 'How active are you?',
-    type: 'single',
-    options: ['Sedentary (desk job, minimal movement)', 'Light (1–2 walks/week)', 'Moderate (3–4 workouts/week)', 'Active (daily exercise)', 'Very active (intense daily training)'],
-  },
-  {
-    id: 'weight',
-    question: 'How would you describe your body weight?',
-    type: 'single',
-    options: ['Underweight', 'Healthy weight', 'Slightly overweight', 'Overweight (BMI > 27)', 'Obese (BMI > 30)'],
-  },
-  {
-    id: 'symptoms',
-    question: 'Which symptoms have you experienced? (Select all that apply)',
-    type: 'multi',
-    options: ['Frequent thirst', 'Frequent urination', 'Fatigue/low energy', 'Slow healing wounds', 'Blurred vision', 'Tingling in hands/feet', 'None of these'],
-  },
-  {
-    id: 'goal',
-    question: 'What is your primary goal?',
-    type: 'single',
-    options: ['Avoid starting medication', 'Reduce current medication dose', 'Improve energy levels', 'Lose weight', 'Overall health improvement'],
-  },
-  {
-    id: 'commitment',
-    question: 'How committed are you to a 90-day natural management programme?',
-    type: 'single',
-    options: ['Very committed — I will follow it strictly', 'Committed — I will try my best', 'Somewhat — depends on results', 'Just exploring options'],
-  },
-]
+// Routing (red flags, doctor-first) is decided on the server in /api/quiz, in code, before any AI call.
 
-type Answers = Record<string, string | string[]>
-type Result = { dosage: string; timeline: string; dietTips: string[]; exerciseTips: string[]; message: string; urgency: string }
+function Disclaimer() {
+  return (
+    <p role="note" className="body-sm text-brown-700 text-center border border-gray-200 rounded-xl2 px-4 py-3">
+      {AI_DISCLAIMER}
+    </p>
+  )
+}
+
+function BookDoctor() {
+  return (
+    <Link href="/doctor-booking" className="btn-dark w-full sm:w-auto justify-center">
+      Book a doctor consultation <ArrowRight size={16} />
+    </Link>
+  )
+}
 
 export default function QuizPage() {
+  const [consent, setConsent] = useState(false)
+  const [started, setStarted] = useState(false)
   const [step, setStep] = useState(0)
-  const [answers, setAnswers] = useState<Answers>({})
+  const [answers, setAnswers] = useState<QuizAnswers>({})
   const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState<Result | null>(null)
+  const [result, setResult] = useState<QuizResponse | null>(null)
+  const [waitlistDone, setWaitlistDone] = useState(false)
 
   const q = questions[step]
   const progress = Math.round((step / questions.length) * 100)
-  const selected = answers[q?.id]
 
   const select = (option: string) => {
     if (q.type === 'multi') {
       const current = (answers[q.id] as string[]) || []
-      if (current.includes(option)) {
-        setAnswers({ ...answers, [q.id]: current.filter(o => o !== option) })
+      let nextValue: string[]
+      if (option === NONE_OF_THESE) {
+        nextValue = current.includes(option) ? [] : [option]
       } else {
-        setAnswers({ ...answers, [q.id]: [...current, option] })
+        const without = current.filter(o => o !== NONE_OF_THESE)
+        nextValue = without.includes(option) ? without.filter(o => o !== option) : [...without, option]
       }
+      setAnswers({ ...answers, [q.id]: nextValue })
     } else {
       setAnswers({ ...answers, [q.id]: option })
     }
@@ -99,47 +61,61 @@ export default function QuizPage() {
     return answers[q.id] === option
   }
 
-  const canProgress = q.type === 'multi'
+  const canProgress = q?.type === 'multi'
     ? ((answers[q.id] as string[]) || []).length > 0
-    : !!answers[q.id]
+    : !!answers[q?.id]
+
+  const start = () => {
+    if (!consent) return
+    setStarted(true)
+    track('quiz_started')
+  }
+
+  const submit = async () => {
+    setLoading(true)
+    let data: QuizResponse
+    try {
+      const res = await fetch('/api/quiz', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers }),
+      })
+      data = await res.json()
+    } catch {
+      data = { kind: 'error', message: "Sorry, we couldn't reach the AI right now. Please try again in a moment." }
+    }
+    if (data.kind === 'escalate' || data.kind === 'doctor_first' || (data.kind === 'plan' && data.route === 'meds')) {
+      track('routed_to_doctor')
+    }
+    setResult(data)
+    setLoading(false)
+  }
 
   const next = async () => {
     if (step < questions.length - 1) {
       setStep(step + 1)
-    } else {
-      setLoading(true)
-      try {
-        const res = await fetch('/api/quiz', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ answers }),
-        })
-        const data = await res.json()
-        setResult(data)
-      } catch {
-        setResult({
-          dosage: '2 capsules twice daily with meals',
-          timeline: '90 days for measurable HbA1c improvement',
-          dietTips: ['Reduce refined carbohydrates', 'Include more fibre-rich vegetables', 'Choose whole grain roti over maida'],
-          exerciseTips: ['30-minute brisk walk daily', 'Post-meal 10-minute walks help blood sugar significantly'],
-          message: 'Based on your profile, QYOUR is well-suited for your stage of diabetes management.',
-          urgency: 'medium',
-        })
-      } finally {
-        setLoading(false)
-      }
+      return
     }
+    track('quiz_completed')
+    await submit()
+  }
+
+  const joinWaitlist = (e: React.FormEvent) => {
+    e.preventDefault()
+    // Prototype: nothing is stored or sent. Only the anonymous event name is tracked.
+    track('waitlist_joined')
+    setWaitlistDone(true)
   }
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-hero flex items-center justify-center pt-20">
-        <div className="text-center space-y-6 max-w-sm">
+      <div className="min-h-screen bg-gradient-hero flex items-center justify-center pt-20 px-4">
+        <div className="text-center space-y-6 max-w-sm" role="status">
           <div className="w-16 h-16 rounded-full bg-sand-400/40 flex items-center justify-center mx-auto">
             <Loader2 size={32} className="text-sand-600 animate-spin" />
           </div>
           <div className="space-y-2">
-            {['Analysing your health profile...', 'Calculating your timeline...', 'Personalising your recommendations...'].map((msg, i) => (
+            {['Checking your answers...', 'Preparing your diet and activity plan...'].map((msg, i) => (
               <p key={i} className="font-inter text-sm text-brown-600 animate-fade-up" style={{ animationDelay: `${i * 1.2}s` }}>
                 {msg}
               </p>
@@ -150,29 +126,96 @@ export default function QuizPage() {
     )
   }
 
-  if (result) {
+  // ── Red flag: doctor now / emergency (no plan, no AI) ─────
+  if (result?.kind === 'escalate') {
+    const emergency = result.level === 'emergency'
     return (
       <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
         <div className="container-content max-w-2xl mx-auto space-y-8">
+          <PathProgress current={3} />
+          <div role="alert" className="card border-2 border-black space-y-4">
+            <div className="flex items-center gap-3">
+              {emergency ? <Phone size={22} className="shrink-0" /> : <AlertTriangle size={22} className="shrink-0" />}
+              <h1 className="heading-3">{result.message}</h1>
+            </div>
+            <ul className="list-disc pl-5 space-y-1 body-base text-brown-700">
+              {result.reasons.map(r => <li key={r}>{r}</li>)}
+            </ul>
+            <p className="body-base text-brown-700">No plan is shown. A doctor needs to look at this first.</p>
+            {emergency && (
+              <a href="tel:112" className="btn-dark w-full sm:w-auto justify-center">
+                <Phone size={16} /> Call 112
+              </a>
+            )}
+            <BookDoctor />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Doctor first: no plan, no product ─────────────────────
+  if (result?.kind === 'doctor_first') {
+    return (
+      <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
+        <div className="container-content max-w-2xl mx-auto space-y-8">
+          <PathProgress current={3} />
+          <div role="alert" className="card border-2 border-black space-y-4">
+            <div className="flex items-center gap-3">
+              <AlertTriangle size={22} className="shrink-0" />
+              <h1 className="heading-3">{result.message}</h1>
+            </div>
+            <p className="body-base text-brown-700">Based on your answers, no plan is shown. A doctor can look at your situation properly.</p>
+            <p className="body-sm text-brown-700 font-medium">If you feel very unwell, contact a doctor or call 112.</p>
+            <BookDoctor />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Friendly error with retry ─────────────────────────────
+  if (result?.kind === 'error') {
+    return (
+      <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
+        <div className="container-content max-w-2xl mx-auto space-y-8">
+          <PathProgress current={2} />
+          <div role="alert" className="card space-y-4">
+            <h1 className="heading-3">We couldn&apos;t create your plan</h1>
+            <p className="body-base text-brown-700">{result.message}</p>
+            <button onClick={submit} className="btn-dark w-full sm:w-auto">Try again</button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Plan (fit users, or a single tablet: lifestyle plan + doctor) ──
+  if (result?.kind === 'plan') {
+    return (
+      <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
+        <div className="container-content max-w-2xl mx-auto space-y-8">
+          <PathProgress current={waitlistDone ? 4 : 2} />
           <div className="text-center space-y-3">
-            <span className="badge-success"><CheckCircle size={12} /> Your personalised plan is ready</span>
-            <h1 className="heading-2">Your QYOUR Health Plan</h1>
-            <p className="body-lg">{result.message}</p>
+            <h1 className="heading-2">Your diet and activity plan</h1>
+            <p className="body-base text-brown-700">
+              {result.fallback
+                ? 'General tips from our approved guidance (the AI answer was not used).'
+                : 'General lifestyle suggestions from an AI model.'}
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="card space-y-2">
-              <p className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600">Recommended Dosage</p>
-              <p className="font-playfair text-lg font-medium text-brown-900">{result.dosage}</p>
+          <Disclaimer />
+
+          {result.route === 'meds' && (
+            <div role="alert" className="card border-2 border-black space-y-4">
+              <p className="font-inter text-base font-semibold text-brown-900">{result.medsLine}</p>
+              <BookDoctor />
             </div>
-            <div className="card space-y-2">
-              <p className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600">Expected Timeline</p>
-              <p className="font-playfair text-lg font-medium text-brown-900">{result.timeline}</p>
-            </div>
-          </div>
+          )}
 
           <div className="card space-y-4">
-            <h3 className="heading-4">Diet Recommendations</h3>
+            <h2 className="heading-4">Diet</h2>
             <ul className="space-y-2">
               {result.dietTips.map((tip, i) => (
                 <li key={i} className="flex items-start gap-2 body-sm text-brown-700">
@@ -184,9 +227,9 @@ export default function QuizPage() {
           </div>
 
           <div className="card space-y-4">
-            <h3 className="heading-4">Exercise Plan</h3>
+            <h2 className="heading-4">Activity</h2>
             <ul className="space-y-2">
-              {result.exerciseTips.map((tip, i) => (
+              {result.activityTips.map((tip, i) => (
                 <li key={i} className="flex items-start gap-2 body-sm text-brown-700">
                   <CheckCircle size={14} className="text-sage-600 mt-0.5 shrink-0" />
                   {tip}
@@ -195,14 +238,57 @@ export default function QuizPage() {
             </ul>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4">
-            <Link href="/cart?plan=quarterly" className="btn-primary flex-1 justify-center">
-              Start My 90-Day Plan
-              <ArrowRight size={16} />
-            </Link>
-            <Link href="/doctor-booking" className="btn-secondary flex-1 justify-center">
-              Book Free Consultation
-            </Link>
+          {result.route === 'fit' && (
+            <div className="card space-y-4">
+              <h2 className="heading-4">Join the waitlist</h2>
+              <p className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600">Prototype: not stored</p>
+              {waitlistDone ? (
+                <p role="status" className="body-base text-brown-700">
+                  Thanks. This is a prototype, so nothing was saved or sent.
+                </p>
+              ) : (
+                <form onSubmit={joinWaitlist} className="space-y-4">
+                  <div>
+                    <label htmlFor="wl-name" className="font-inter text-sm font-medium text-brown-800 block mb-2">Name</label>
+                    <input id="wl-name" required minLength={2} className="input-base" autoComplete="name" />
+                  </div>
+                  <div>
+                    <label htmlFor="wl-email" className="font-inter text-sm font-medium text-brown-800 block mb-2">Email</label>
+                    <input id="wl-email" type="email" required className="input-base" autoComplete="email" />
+                  </div>
+                  <button type="submit" className="btn-dark w-full justify-center">Join the waitlist</button>
+                </form>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // ── Consent before starting ───────────────────────────────
+  if (!started) {
+    return (
+      <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
+        <div className="container-content max-w-2xl mx-auto space-y-8">
+          <PathProgress current={1} />
+          <div className="card space-y-6">
+            <h1 className="heading-2">Check your fit</h1>
+            <p className="body-base text-brown-700">{questions.length} short questions, about 2 minutes.</p>
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={e => setConsent(e.target.checked)}
+                className="mt-1 w-5 h-5 accent-black shrink-0"
+              />
+              <span className="body-base text-brown-800">
+                Your answers are sent to an AI model to create your plan. Nothing is stored. Not medical advice.
+              </span>
+            </label>
+            <button onClick={start} disabled={!consent} className="btn-dark w-full sm:w-auto">
+              Start <ArrowRight size={16} />
+            </button>
           </div>
         </div>
       </div>
@@ -212,7 +298,9 @@ export default function QuizPage() {
   return (
     <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
       <div className="container-content max-w-2xl mx-auto space-y-8">
-        {/* Progress */}
+        <PathProgress current={1} />
+
+        {/* Question progress */}
         <div className="space-y-2">
           <div className="flex justify-between font-inter text-sm font-medium text-brown-600">
             <span>Question {step + 1} of {questions.length}</span>
@@ -237,6 +325,7 @@ export default function QuizPage() {
               <button
                 key={option}
                 onClick={() => select(option)}
+                aria-pressed={isSelected(option)}
                 className={cn(
                   'text-left px-5 py-4 rounded-xl2 border-2 font-inter text-sm transition-all duration-200',
                   isSelected(option)

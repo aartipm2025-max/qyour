@@ -1,0 +1,186 @@
+{
+  "status": "DRAFT - needs doctor review",
+  "rules": [
+    {
+      "id": "glucose_very_low",
+      "title": "Very low blood glucose",
+      "level": "emergency",
+      "match": {
+        "glucoseBelow": 54,
+        "text": "(?:sugar(?!\\s*-?\\s*free)|glucose|reading|bg|level|bsl)\\D{0,25}\\b(\\d{2,3})\\b(?!\\s*(?:g|gm|grams?|kg|kgs|min|mins|minutes|hours?|hrs?|days?|%|ml|kcal|cal|calories|rs|rupees|steps)\\b)",
+        "textNumberBelow": 54
+      },
+      "message": "A glucose reading below 54 mg/dL is very low.",
+      "source": {
+        "name": "American Diabetes Association - hypoglycaemia level 2 (below 54 mg/dL)",
+        "url": "https://diabetes.org/sites/default/files/2025-04/Severe-Hypoglycemia-Patient-2025-4-22-25.pdf"
+      },
+      "status": "DRAFT - needs doctor review"
+    },
+    {
+      "id": "glucose_low",
+      "title": "Low blood glucose",
+      "level": "doctor",
+      "match": {
+        "glucoseBelow": 70,
+        "text": "(?:sugar(?!\\s*-?\\s*free)|glucose|reading|bg|level|bsl)\\D{0,25}\\b(\\d{2,3})\\b(?!\\s*(?:g|gm|grams?|kg|kgs|min|mins|minutes|hours?|hrs?|days?|%|ml|kcal|cal|calories|rs|rupees|steps)\\b)",
+        "textNumberBelow": 70
+      },
+      "message": "A glucose reading below 70 mg/dL is low (hypoglycaemia).",
+      "source": {
+        "name": "American Diabetes Association - hypoglycaemia level 1 (below 70 mg/dL)",
+        "url": "https://diabetes.org/sites/default/files/2025-04/Severe-Hypoglycemia-Patient-2025-4-22-25.pdf"
+      },
+      "status": "DRAFT - needs doctor review"
+    },
+    {
+      "id": "glucose_high",
+      "title": "High blood glucose",
+      "level": "doctor",
+      "match": {
+        "glucoseAtOrAbove": 240,
+        "text": "(?:sugar(?!\\s*-?\\s*free)|glucose|reading|bg|level|bsl)\\D{0,25}\\b(\\d{2,3})\\b(?!\\s*(?:g|gm|grams?|kg|kgs|min|mins|minutes|hours?|hrs?|days?|%|ml|kcal|cal|calories|rs|rupees|steps)\\b)",
+        "textNumberAtOrAbove": 240
+      },
+      "message": "A glucose reading at or above 240 mg/dL is high; the ADA advises checking for ketones.",
+      "source": {
+        "name": "American Diabetes Association - Hyperglycemia: check for ketones above 240 mg/dL",
+        "url": "https://diabetes.org/living-with-diabetes/treatment-care/hyperglycemia"
+      },
+      "status": "DRAFT - needs doctor review",
+      "note": "Newer ADA professional material uses 250 mg/dL for ketone checks; 240 follows the ADA consumer page, per the QYOUR team's decision."
+    },
+    {
+      "id": "chest_pain",
+      "title": "Chest pain",
+      "level": "emergency",
+      "match": {
+        "text": "chest\\s*(?:pain|tight\\w*|pressure|discomfort|ache)|pain\\s+in\\s+(?:my\\s+)?chest",
+        "quizSymptom": "Chest pain"
+      },
+      "message": "Chest pain or pressure can be a sign of a heart attack.",
+      "source": {
+        "name": "American Heart Association - Heart attack warning signs",
+        "url": "https://international.heart.org/en/-/media/International/Files/Heart-Attack-Stroke-Warning-Signs/HeartAttackandStrokeWarningSignsInternationalEnglish.pdf"
+      },
+      "status": "DRAFT - needs doctor review"
+    },
+    {
+      "id": "fainting_confusion",
+      "title": "Fainting or confusion",
+      "level": "emergency",
+      "match": {
+        "text": "\\bfaint(?:ed|ing)?\\b|\\bpass(?:ed|ing)?\\s+out\\b|\\bunconscious\\b|\\bblack(?:ed)?\\s*out\\b|\\bconfus(?:ed|ion)\\b|\\bdisoriented\\b",
+        "quizSymptom": "Fainting or confusion"
+      },
+      "message": "Fainting or confusion can be a sign of severe low or high blood glucose.",
+      "source": {
+        "name": "American Diabetes Association - severe hypoglycaemia (level 3) and DKA warning signs",
+        "url": "https://diabetes.org/living-with-diabetes/dka"
+      },
+      "status": "DRAFT - needs doctor review"
+    },
+    {
+      "id": "vomiting_high_sugar",
+      "title": "Vomiting with high blood sugar",
+      "level": "emergency",
+      "match": {
+        "textAll": [
+          "\\bvomit\\w*|\\bthrowing\\s+up\\b|\\bthrew\\s+up\\b|\\bpuk\\w*",
+          "\\bhigh\\b|\\bketone\\w*|\\b(?:2[4-9]\\d|[3-9]\\d\\d)\\b"
+        ],
+        "quizSymptom": "Vomiting with high blood sugar"
+      },
+      "message": "Vomiting with high blood sugar can be a sign of diabetic ketoacidosis (DKA).",
+      "source": {
+        "name": "American Diabetes Association - DKA: signs, symptoms and when to get emergency care",
+        "url": "https://diabetes.org/living-with-diabetes/dka"
+      },
+      "status": "DRAFT - needs doctor review"
+    },
+    {
+      "id": "breathlessness",
+      "title": "Breathlessness",
+      "level": "emergency",
+      "match": {
+        "text": "\\bbreathless\\w*|short(?:ness)?\\s+of\\s+breath|can'?t\\s+breathe|cannot\\s+breathe|(?:difficulty|trouble|hard\\s+to)\\s+breath\\w*",
+        "quizSymptom": "Breathlessness"
+      },
+      "message": "Breathlessness can be a sign of a heart attack or of diabetic ketoacidosis.",
+      "source": {
+        "name": "American Heart Association - warning signs (shortness of breath); ADA - DKA warning signs",
+        "url": "https://diabetes.org/living-with-diabetes/dka"
+      },
+      "status": "DRAFT - needs doctor review"
+    },
+    {
+      "id": "foot_wound",
+      "title": "Foot wound or ulcer",
+      "level": "doctor",
+      "match": {
+        "text": "\\b(?:foot|feet|toe|toes|heel|sole)\\b[^.?!]{0,40}\\b(?:wound|sore|ulcer|cut|blister)s?\\b|\\b(?:wound|sore|ulcer|cut|blister)s?\\b[^.?!]{0,40}\\b(?:foot|feet|toe|toes|heel|sole)\\b",
+        "quizSymptom": "Slow-healing wounds or foot sores"
+      },
+      "message": "Every foot ulcer or sore that is not healing should be seen by a doctor right away.",
+      "source": {
+        "name": "American Diabetes Association - Foot complications",
+        "url": "https://diabetes.org/diabetes-and-your-feet"
+      },
+      "status": "DRAFT - needs doctor review"
+    },
+    {
+      "id": "pregnancy",
+      "title": "Pregnancy",
+      "level": "doctor",
+      "match": {
+        "text": "\\bpregnan(?:t|cy)\\b|\\bexpecting\\s+a\\s+baby\\b|\\btrying\\s+to\\s+conceive\\b|\\bbreastfeeding\\b",
+        "quizAnswer": {
+          "field": "pregnancy",
+          "equals": "Yes"
+        }
+      },
+      "message": "QYOUR is not for use in pregnancy.",
+      "source": {
+        "name": "Scope decision: outside QYOUR's target users (newly diagnosed Type 2 adults); route to a doctor",
+        "url": null
+      },
+      "status": "DRAFT - needs doctor review"
+    },
+    {
+      "id": "type_1",
+      "title": "Type 1 diabetes",
+      "level": "doctor",
+      "match": {
+        "text": "\\btype\\s*(?:1|one|i)\\b(?!\\.\\d)|\\bt1d\\b|\\bjuvenile\\s+diabetes\\b",
+        "quizAnswer": {
+          "field": "diagnosis",
+          "equals": "Type 1 diabetes"
+        }
+      },
+      "message": "QYOUR is not for Type 1 diabetes.",
+      "source": {
+        "name": "Scope decision: outside QYOUR's target users (newly diagnosed Type 2 adults); route to a doctor",
+        "url": null
+      },
+      "status": "DRAFT - needs doctor review"
+    },
+    {
+      "id": "under_18",
+      "title": "Under 18",
+      "level": "doctor",
+      "match": {
+        "text": "\\b(?:i\\s+am|i'?m|im)\\s+(?:1[0-7]|[1-9])\\b(?!\\s*(?:kg|kgs|cm|%|mg|mmol|units?|feet|ft|days?|weeks?|months?|hours?|times?|rotis?))|\\b(?:1[0-7]|[1-9])\\s*(?:years?|yrs?)[\\s-]*old\\b|\\bmy\\s+(?:son|daughter|child|kid|teen\\w*)\\b",
+        "quizAnswer": {
+          "field": "age",
+          "equals": "Under 18"
+        }
+      },
+      "message": "QYOUR is not for anyone under 18.",
+      "source": {
+        "name": "Scope decision: outside QYOUR's target users (newly diagnosed Type 2 adults); route to a doctor",
+        "url": null
+      },
+      "status": "DRAFT - needs doctor review"
+    }
+  ]
+}

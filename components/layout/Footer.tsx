@@ -1,53 +1,35 @@
 import Link from 'next/link'
-import { Mail, Phone, MapPin } from 'lucide-react'
 
 const footerLinks = {
-  Product: [
-    { label: 'How It Works',   href: '/how-it-works' },
-    { label: 'Ingredients',    href: '/product#ingredients' },
-    { label: 'Clinical Study', href: '/clinical-study' },
-    { label: 'Pricing',        href: '/product#pricing' },
+  Explore: [
+    { label: 'How It Works',     href: '/how-it-works' },
+    { label: 'Key Ingredients',  href: '/product#ingredients' },
+    { label: 'Clinical Study',   href: '/clinical-study' },
+    { label: 'How Our AI Works', href: '/how-our-ai-works' },
   ],
   Support: [
-    { label: 'Book Free Consultation', href: '/doctor-booking' },
-    { label: 'FAQ',                    href: '/faq' },
-    { label: 'Contact Us',             href: '/contact' },
-    { label: 'Blog',                   href: '/blog' },
+    { label: 'FAQ',     href: '/faq' },
+    { label: 'Contact', href: '/contact' },
   ],
-  Company: [
+  About: [
     { label: 'About QYOUR',    href: '/about' },
     { label: 'Privacy Policy', href: '/privacy' },
     { label: 'Terms of Use',   href: '/terms' },
-    { label: 'Refund Policy',  href: '/refund' },
   ],
 }
 
 export default function Footer() {
   return (
     <footer className="bg-white border-t border-gray-100">
-      <div className="container-content px-4 md:px-6 py-16 md:py-20">
+      <div className="container-content px-4 md:px-6 pt-16 pb-24 md:py-20">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12">
           {/* Brand column */}
           <div className="lg:col-span-2 space-y-4">
             <p className="font-playfair text-2xl font-medium text-brown-900 tracking-wider">QYOUR</p>
             <p className="font-inter text-sm text-brown-600 leading-relaxed max-w-xs">
-              Clinically proven natural supplement for newly diagnosed Type 2 diabetics.
-              Take control before medications become necessary.
+              A 2026 portfolio prototype for adults recently diagnosed with Type 2 diabetes or prediabetes.
+              QYOUR never launched; nothing is for sale.
             </p>
-            <p className="font-inter text-xs font-medium tracking-widest uppercase text-sand-700">
-              Clinically Proven. 100% Natural.
-            </p>
-            <div className="space-y-2 pt-2">
-              <a href="mailto:hello@qyour.in" className="flex items-center gap-2 text-sm text-brown-600 hover:text-sand-700 transition-colors">
-                <Mail size={14} /> hello@qyour.in
-              </a>
-              <a href="tel:+918000000000" className="flex items-center gap-2 text-sm text-brown-600 hover:text-sand-700 transition-colors">
-                <Phone size={14} /> +91 80000 00000
-              </a>
-              <p className="flex items-center gap-2 text-sm text-brown-600">
-                <MapPin size={14} /> Mumbai, Maharashtra, India
-              </p>
-            </div>
           </div>
 
           {/* Link columns */}
@@ -72,17 +54,9 @@ export default function Footer() {
           ))}
         </div>
 
-        {/* Trust badges */}
-        <div className="border-t border-gray-100 mt-12 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-6 text-xs font-medium tracking-widest uppercase text-taupe-600">
-            <span>AYUSH Registered</span>
-            <span>GMP Certified</span>
-            <span>FSSAI Licensed</span>
-            <span>50+ Doctors Approved</span>
-            <span>30-Day Money Back</span>
-          </div>
-          <p className="font-inter text-xs text-taupe-600 text-center md:text-right">
-            © {new Date().getFullYear()} QYOUR. All rights reserved.
+        <div className="border-t border-gray-100 mt-12 pt-8">
+          <p className="font-inter text-xs text-taupe-600">
+            © {new Date().getFullYear()} QYOUR. Portfolio prototype.
           </p>
         </div>
 

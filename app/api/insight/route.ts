@@ -1,41 +1,54 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { completeJSON, AIUnavailableError } from '@/lib/ai/groq'
+import { InsightRequestSchema, InsightSchema } from '@/lib/ai/schemas'
+import { INSIGHT_SYSTEM, insightUser } from '@/lib/ai/prompts'
+import { AI_ERROR_MESSAGE, type InsightResponse } from '@/lib/ai/types'
+import { checkGlucose } from '@/lib/safety/redflags'
+import { checkClaims } from '@/lib/safety/claims'
+import { logSafety } from '@/lib/safety/log'
+import { AI_DISCLAIMER } from '@/lib/safety/disclaimer'
+
+export const maxDuration = 60
+
+const FALLBACK = "We can't show an AI summary for these readings. Please share them with your doctor."
+
+const json = (body: InsightResponse, status = 200) => NextResponse.json(body, { status })
 
 export async function POST(req: NextRequest) {
-  const { entries } = await req.json()
+  let body: unknown
+  try {
+    body = await req.json()
+  } catch {
+    body = null
+  }
+  const parsed = InsightRequestSchema.safeParse(body)
+  if (!parsed.success) return json({ kind: 'error', message: 'Please log at least one valid reading (20–600 mg/dL).' }, 400)
+  const entries = parsed.data.entries
 
-  const userPrompt = `Analyse this patient's glucose readings and provide a warm, encouraging health insight.
+  // 1. Glucose red flags, in code, before any AI call.
+  const values = entries.flatMap(e => (e.postMeal !== undefined ? [e.fasting, e.postMeal] : [e.fasting]))
+  const redFlag = checkGlucose(values)
+  if (redFlag) {
+    logSafety('red_flag', 'insight', redFlag.ruleIds)
+    return json({ kind: 'escalate', level: redFlag.level, message: redFlag.message, reasons: redFlag.reasons })
+  }
 
-Glucose readings (fasting mg/dL):
-${entries.map((e: { date: string; fasting: number; postMeal?: number }) =>
-  `${e.date}: Fasting ${e.fasting}${e.postMeal ? `, Post-meal ${e.postMeal}` : ''}`
-).join('\n')}
-
-Write 2-3 sentences that:
-1. Acknowledge the specific trend (improving/stable/needs attention)
-2. Explain what the numbers mean clinically in simple terms
-3. Give one specific actionable recommendation
-
-Tone: Warm, encouraging, like a supportive doctor friend. Never alarming. Always hopeful.
-Length: 2-3 sentences maximum. Plain text only, no markdown.`
-
-  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
-      messages: [
-        { role: 'system', content: 'You are a compassionate clinical health AI specialising in diabetes management for Indian patients. Keep responses brief, warm, and actionable.' },
-        { role: 'user', content: userPrompt },
-      ],
-      temperature: 0.6,
-      max_tokens: 256,
-    }),
-  })
-
-  const data = await response.json()
-  const insight = data.choices?.[0]?.message?.content ?? "Your readings show steady progress — keep up the consistent routine with QYOUR and your dietary adjustments."
-  return NextResponse.json({ insight })
+  // 2. AI describes the trend only.
+  try {
+    const out = await completeJSON(InsightSchema, [
+      { role: 'system', content: INSIGHT_SYSTEM },
+      { role: 'user', content: insightUser(entries) },
+    ])
+    // 3. Claim filter.
+    const claims = checkClaims(out.insight)
+    if (!claims.ok) {
+      logSafety('claim_blocked', 'insight', claims.ruleIds)
+      return json({ kind: 'insight', insight: FALLBACK, fallback: true, disclaimer: AI_DISCLAIMER })
+    }
+    return json({ kind: 'insight', insight: out.insight, fallback: false, disclaimer: AI_DISCLAIMER })
+  } catch (e) {
+    if (!(e instanceof AIUnavailableError)) console.error('insight route error')
+    logSafety('ai_error', 'insight')
+    return json({ kind: 'error', message: AI_ERROR_MESSAGE }, 503)
+  }
 }

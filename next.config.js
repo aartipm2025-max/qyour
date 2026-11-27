@@ -8,6 +8,12 @@ const nextConfig = {
       },
     ],
   },
+  experimental: {
+    // The chat route reads the approved knowledge files at runtime.
+    outputFileTracingIncludes: {
+      '/api/chat': ['./lib/knowledge/**/*.md'],
+    },
+  },
 }
 
 module.exports = nextConfig

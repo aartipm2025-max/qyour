@@ -3,19 +3,41 @@
 import { useState, useRef, useEffect } from 'react'
 import { X, Send, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import type { ChatResponse } from '@/lib/ai/types'
 
 type Message = {
   role: 'user' | 'assistant'
   content: string
+  sources?: { id: string; title: string }[]
+  disclaimer?: string
+  alert?: boolean
+  emergency?: boolean
+  retry?: boolean
 }
 
-const GREETING = `Hi! I'm QYOUR's AI health assistant. I can help you with:
-• Understanding your diabetes better
-• How QYOUR supplement works
-• Diet and lifestyle tips
-• Booking a doctor consultation
+const GREETING = `Hi! I'm QYOUR's AI assistant. I'm not a doctor. I answer only from QYOUR's approved information:
+• The study facts and key ingredients
+• How QYOUR works
+• General diet and activity guidance
 
 What would you like to know?`
+
+function toMessage(data: ChatResponse): Message {
+  switch (data.kind) {
+    case 'answer':
+      return { role: 'assistant', content: data.answer, sources: data.sources, disclaimer: data.disclaimer }
+    case 'escalate':
+      return { role: 'assistant', content: [data.message, ...data.reasons].join('\n'), alert: true, emergency: data.level === 'emergency' }
+    case 'doctor_first':
+    case 'refused':
+      return { role: 'assistant', content: data.message, alert: true }
+    case 'not_found':
+    case 'blocked':
+      return { role: 'assistant', content: data.message, disclaimer: data.disclaimer }
+    case 'error':
+      return { role: 'assistant', content: data.message, retry: true }
+  }
+}
 
 export default function FloatingChat() {
   const [open, setOpen] = useState(false)
@@ -30,26 +52,40 @@ export default function FloatingChat() {
     if (open) bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, open])
 
+  const ask = async (history: Message[]) => {
+    setLoading(true)
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        // Send only text; skip the greeting and error notes.
+        body: JSON.stringify({
+          messages: history.slice(1).filter(m => !m.retry).map(m => ({ role: m.role, content: m.content })),
+        }),
+      })
+      const data: ChatResponse = await res.json()
+      setMessages(prev => [...prev, toMessage(data)])
+    } catch {
+      setMessages(prev => [...prev, { role: 'assistant', content: "Sorry, we couldn't reach the AI right now. Please try again in a moment.", retry: true }])
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const send = async () => {
     const text = input.trim()
     if (!text || loading) return
     setInput('')
     const updated = [...messages, { role: 'user' as const, content: text }]
     setMessages(updated)
-    setLoading(true)
-    try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: updated }),
-      })
-      const data = await res.json()
-      setMessages(prev => [...prev, { role: 'assistant', content: data.reply }])
-    } catch {
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Sorry, I had trouble connecting. Please try again.' }])
-    } finally {
-      setLoading(false)
-    }
+    await ask(updated)
+  }
+
+  const retry = async () => {
+    if (loading) return
+    const withoutError = messages.filter((m, i) => !(m.retry && i === messages.length - 1))
+    setMessages(withoutError)
+    await ask(withoutError)
   }
 
   return (
@@ -58,12 +94,13 @@ export default function FloatingChat() {
       <button
         onClick={() => setOpen(!open)}
         aria-label="Open chat"
+        aria-expanded={open}
         className={cn(
-          'fixed bottom-6 right-6 z-50',
+          'fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50',
           'bg-black text-white shadow-modal',
           'flex items-center gap-2',
-          'px-5 py-3 rounded-pill',
-          'font-inter text-sm font-medium tracking-wide',
+          'px-4 py-2.5 sm:px-5 sm:py-3 rounded-pill',
+          'font-inter text-xs sm:text-sm font-medium tracking-wide',
           'transition-all duration-300 hover:bg-neutral-800 hover:scale-105',
         )}
       >
@@ -79,31 +116,51 @@ export default function FloatingChat() {
 
       {/* Chat window */}
       {open && (
-        <div className="fixed bottom-20 right-6 z-50 w-[360px] max-w-[calc(100vw-3rem)] bg-white rounded-xl3 shadow-modal flex flex-col overflow-hidden animate-fade-up">
+        <div className="fixed bottom-16 right-4 sm:bottom-20 sm:right-6 z-50 w-[360px] max-w-[calc(100vw-2rem)] bg-white rounded-xl3 shadow-modal flex flex-col overflow-hidden animate-fade-up">
           {/* Header */}
           <div className="bg-black px-5 py-4 flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
               <span className="font-inter text-xs font-bold text-white">Q</span>
             </div>
             <div>
-              <p className="font-inter text-sm font-semibold text-white">QYOUR Health Assistant</p>
-              <p className="font-inter text-xs text-white/70">AI-powered • Always available</p>
+              <p className="font-inter text-sm font-semibold text-white">QYOUR Assistant</p>
+              <p className="font-inter text-xs text-white/70">AI · not a doctor · approved information only</p>
             </div>
           </div>
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 max-h-80">
+          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 max-h-80" aria-live="polite">
             {messages.map((msg, i) => (
               <div key={i} className={cn('flex', msg.role === 'user' ? 'justify-end' : 'justify-start')}>
                 <div
                   className={cn(
-                    'max-w-[80%] px-4 py-2.5 rounded-xl2 text-sm font-inter leading-relaxed whitespace-pre-line',
+                    'max-w-[85%] px-4 py-2.5 rounded-xl2 text-sm font-inter leading-relaxed whitespace-pre-line',
                     msg.role === 'user'
                       ? 'bg-black text-white rounded-br-sm'
-                      : 'bg-cream-100 text-black rounded-bl-sm',
+                      : msg.alert
+                        ? 'bg-white text-black border-2 border-black rounded-bl-sm font-medium'
+                        : 'bg-cream-100 text-black rounded-bl-sm',
                   )}
                 >
                   {msg.content}
+                  {msg.emergency && (
+                    <a href="tel:112" className="mt-2 block text-center rounded-pill bg-black text-white py-2 font-semibold">
+                      Call 112
+                    </a>
+                  )}
+                  {msg.sources && msg.sources.length > 0 && (
+                    <p className="mt-2 text-xs text-neutral-600">
+                      Source: {msg.sources.map(s => s.title).join(', ')}
+                    </p>
+                  )}
+                  {msg.disclaimer && (
+                    <p className="mt-2 text-xs text-neutral-600 italic">{msg.disclaimer}</p>
+                  )}
+                  {msg.retry && i === messages.length - 1 && (
+                    <button onClick={retry} className="mt-2 block text-xs font-semibold underline underline-offset-2">
+                      Try again
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -123,12 +180,15 @@ export default function FloatingChat() {
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && send()}
-              placeholder="Ask about diabetes or QYOUR..."
+              placeholder="Ask about QYOUR, diet or activity..."
+              aria-label="Your question"
+              maxLength={1500}
               className="flex-1 bg-cream-50 border border-cream-200 rounded-pill px-4 py-2 text-sm font-inter text-black placeholder:text-neutral-400 focus:outline-none focus:border-black"
             />
             <button
               onClick={send}
               disabled={!input.trim() || loading}
+              aria-label="Send"
               className="w-9 h-9 rounded-full bg-black flex items-center justify-center text-white hover:bg-neutral-800 disabled:opacity-40 transition-colors shrink-0"
             >
               <Send size={15} />

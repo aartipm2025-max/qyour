@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from 'next'
+import Script from 'next/script'
 import { Playfair_Display, Inter } from 'next/font/google'
 import './globals.css'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
 import FloatingChat from '@/components/chat/FloatingChat'
-import { CartProvider } from '@/context/CartContext'
 import { Toaster } from '@/components/ui/Toaster'
 
 const playfair = Playfair_Display({
@@ -24,18 +24,12 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: 'QYOUR | Clinically Proven. 100% Natural.',
+    default: 'QYOUR | Portfolio prototype (2026)',
     template: '%s | QYOUR',
   },
   description:
-    'Clinically proven to reduce HbA1c by 0.8–1.2% in newly diagnosed diabetics. 100% natural supplement. Doctor-approved. Starting ₹699/month.',
-  keywords: [
-    'diabetes supplement India',
-    'natural diabetes management',
-    'HbA1c reduction',
-    'Type 2 diabetes',
-    'QYOUR',
-  ],
+    'Portfolio prototype (2026) of an AI-guided path for adults recently diagnosed with Type 2 diabetes or prediabetes. QYOUR never launched; nothing is for sale. Not medical advice.',
+  keywords: ['portfolio prototype', 'Type 2 diabetes', 'prediabetes', 'QYOUR'],
   openGraph: {
     type: 'website',
     locale: 'en_IN',
@@ -47,6 +41,9 @@ export const viewport: Viewport = {
   themeColor: '#FFFFFF',
 }
 
+// Umami Cloud (anonymous, cookieless page analytics). Loads only when the website ID is set.
+const UMAMI_ID = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID
+
 export default function RootLayout({
   children,
 }: {
@@ -55,13 +52,19 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
       <body>
-        <CartProvider>
-          <Navbar />
-          <main>{children}</main>
-          <Footer />
-          <FloatingChat />
-          <Toaster />
-        </CartProvider>
+        <Navbar />
+        {/* Extra top space for the prototype banner that sits above the fixed nav */}
+        <main className="pt-12 sm:pt-8">{children}</main>
+        <Footer />
+        <FloatingChat />
+        <Toaster />
+        {UMAMI_ID && (
+          <Script
+            src="https://cloud.umami.is/script.js"
+            data-website-id={UMAMI_ID}
+            strategy="afterInteractive"
+          />
+        )}
       </body>
     </html>
   )

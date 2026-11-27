@@ -1,12 +1,22 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { TrendingDown, TrendingUp, Plus, Activity, Calendar, Target } from 'lucide-react'
+import { TrendingDown, Plus, Activity, Target } from 'lucide-react'
 import { toast } from '@/components/ui/Toaster'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
+import { checkGlucose, GLUCOSE_LOW, GLUCOSE_HIGH } from '@/lib/safety/redflags'
+import { AI_DISCLAIMER } from '@/lib/safety/disclaimer'
+import type { InsightResponse } from '@/lib/ai/types'
 
 type GlucoseEntry = { date: string; fasting: number; postMeal?: number; note?: string }
+
+// Flag thresholds come from lib/safety/redflags.json (DRAFT - needs doctor review):
+// any reading below 70 mg/dL (ADA, hypoglycaemia level 1) or at/above 240 mg/dL (ADA: check for ketones).
+const readings = (e: GlucoseEntry) => (e.postMeal !== undefined ? [e.fasting, e.postMeal] : [e.fasting])
+const isFlagged = (e: GlucoseEntry) => checkGlucose(readings(e)) !== null
+
+// Sample readings, not real patient data.
 
 const DEMO_DATA: GlucoseEntry[] = [
   { date: '2026-02-15', fasting: 182, postMeal: 245 },
@@ -22,13 +32,15 @@ export default function DashboardPage() {
   const [showAdd, setShowAdd] = useState(false)
   const [fasting, setFasting] = useState('')
   const [postMeal, setPostMeal] = useState('')
-  const [insight, setInsight] = useState('')
+  const [insight, setInsight] = useState<InsightResponse | null>(null)
   const [loadingInsight, setLoadingInsight] = useState(false)
 
   const latest = entries[entries.length - 1]
   const prev = entries[entries.length - 2]
   const trend = latest && prev ? latest.fasting - prev.fasting : 0
   const totalDrop = entries.length >= 2 ? entries[0].fasting - latest.fasting : 0
+  const flagged = entries.filter(isFlagged)
+  const flagResult = checkGlucose(entries.flatMap(readings))
 
   const addEntry = () => {
     if (!fasting) return
@@ -52,10 +64,9 @@ export default function DashboardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ entries }),
       })
-      const data = await res.json()
-      setInsight(data.insight)
+      setInsight(await res.json())
     } catch {
-      setInsight('Your glucose readings show a consistent downward trend — you\'re on the right path! The steady improvement in fasting glucose suggests QYOUR is working well. Keep maintaining your meal timing and supplement routine.')
+      setInsight({ kind: 'error', message: "Sorry, we couldn't reach the AI right now. Please try again in a moment." })
     } finally {
       setLoadingInsight(false)
     }
@@ -73,10 +84,10 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-white pt-24 pb-16 px-4">
       <div className="container-content max-w-5xl mx-auto space-y-8">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div>
             <h1 className="heading-2">Your Health Dashboard</h1>
-            <p className="body-base text-brown-600 mt-1">Track your glucose journey with QYOUR</p>
+            <p className="body-base text-brown-600 mt-1">Log and view your glucose readings (demo)</p>
           </div>
           <button onClick={() => setShowAdd(!showAdd)} className="btn-primary">
             <Plus size={16} /> Log Reading
@@ -116,8 +127,32 @@ export default function DashboardPage() {
           </div>
         )}
 
+        <p role="note" className="font-inter text-sm font-medium text-brown-900 border border-gray-200 rounded-xl2 px-4 py-3">
+          Sample readings, not real patient data. Readings you add are not stored.
+        </p>
+
+        {/* Flagged reading: contextual doctor step (the only booking link on the dashboard) */}
+        {flagged.length > 0 && (
+          <div role="alert" className="card border-2 border-black space-y-4 p-5 md:p-8">
+            <p className="font-inter text-base font-semibold text-brown-900">
+              {flagged.length === 1 ? 'One reading needs' : `${flagged.length} readings need`} a doctor&apos;s attention
+              (any reading below {GLUCOSE_LOW} mg/dL, or at or above {GLUCOSE_HIGH} mg/dL).
+            </p>
+            <p className="body-base font-semibold text-brown-900">{flagResult?.message}</p>
+            <ul className="list-disc pl-5 space-y-1 body-sm text-brown-700">
+              {flagResult?.reasons.map(r => <li key={r}>{r}</li>)}
+            </ul>
+            {flagResult?.level === 'emergency' && (
+              <a href="tel:112" className="btn-dark w-full sm:w-auto justify-center">Call 112</a>
+            )}
+            <Link href="/doctor-booking" className="btn-dark w-full sm:w-auto justify-center">
+              Book a doctor consultation
+            </Link>
+          </div>
+        )}
+
         {/* Key metrics */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {[
             {
               label: 'Latest Fasting',
@@ -138,21 +173,12 @@ export default function DashboardPage() {
               subColor: 'text-brown-500',
             },
             {
-              label: 'Total Improvement',
+              label: 'Total Change',
               value: totalDrop > 0 ? `−${totalDrop}` : `${totalDrop}`,
               unit: 'mg/dL',
               icon: Target,
-              color: 'text-sage-600',
+              color: 'text-brown-900',
               sub: `Over ${entries.length} readings`,
-              subColor: 'text-brown-500',
-            },
-            {
-              label: 'Days on QYOUR',
-              value: '75',
-              unit: 'days',
-              icon: Calendar,
-              color: 'text-sand-600',
-              sub: '15 days to 90-day mark',
               subColor: 'text-brown-500',
             },
           ].map(m => (
@@ -173,7 +199,6 @@ export default function DashboardPage() {
         <div className="card space-y-6">
           <div className="flex items-center justify-between">
             <h3 className="heading-3">Glucose Trend</h3>
-            <span className="badge-success"><TrendingDown size={10} /> Improving</span>
           </div>
           <div className="space-y-3">
             {entries.map((entry, i) => (
@@ -181,7 +206,7 @@ export default function DashboardPage() {
                 <div className="flex items-center justify-between">
                   <span className="font-inter text-xs text-brown-600 w-24">{entry.date}</span>
                   <span className={cn('font-inter text-sm font-semibold', getStatusColor(entry.fasting))}>
-                    {entry.fasting} mg/dL
+                    {entry.fasting} mg/dL{isFlagged(entry) && ' · flagged'}
                   </span>
                 </div>
                 <div className="h-2 bg-cream-200 rounded-pill overflow-hidden">
@@ -210,7 +235,7 @@ export default function DashboardPage() {
 
         {/* AI Insight */}
         <div className="card space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="heading-3">AI Health Insight</h3>
             <button onClick={getInsight} disabled={loadingInsight} className="btn-secondary py-2 px-5 text-xs disabled:opacity-40">
               {loadingInsight ? (
@@ -221,30 +246,33 @@ export default function DashboardPage() {
               ) : 'Get AI Analysis'}
             </button>
           </div>
-          {insight ? (
-            <div className="bg-cream-50 border-l-4 border-black rounded-r-xl2 p-5">
-              <p className="font-inter text-sm text-brown-800 leading-relaxed">{insight}</p>
+          {insight?.kind === 'insight' && (
+            <div className="space-y-3">
+              <div className="bg-cream-50 border-l-4 border-black rounded-r-xl2 p-5">
+                <p className="font-inter text-sm text-brown-800 leading-relaxed">{insight.insight}</p>
+              </div>
+              <p role="note" className="body-sm text-brown-700">{insight.disclaimer}</p>
             </div>
-          ) : (
+          )}
+          {insight?.kind === 'escalate' && (
+            <div role="alert" className="border-2 border-black rounded-xl2 p-5 space-y-2">
+              <p className="font-inter text-sm font-semibold text-brown-900">{insight.message}</p>
+              <p className="body-sm text-brown-700">No AI summary is shown for readings that need a doctor.</p>
+            </div>
+          )}
+          {insight?.kind === 'error' && (
+            <div role="alert" className="space-y-3">
+              <p className="body-sm text-brown-700">{insight.message}</p>
+              <button onClick={getInsight} className="btn-secondary py-2 px-5 text-xs">Try again</button>
+            </div>
+          )}
+          {!insight && (
             <p className="body-sm text-brown-500 italic">
-              Click "Get AI Analysis" to receive a personalised assessment of your glucose trends.
+              Click &quot;Get AI Analysis&quot; for a short, neutral summary of your readings. {AI_DISCLAIMER}
             </p>
           )}
         </div>
 
-        {/* Quick links */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {[
-            { label: 'Update Your Profile', href: '/quiz', desc: 'Re-take quiz to update recommendations' },
-            { label: 'Book a Doctor', href: '/doctor-booking', desc: 'Free 15-min consultation' },
-            { label: 'Reorder QYOUR', href: '/product#pricing', desc: 'Never miss a dose' },
-          ].map(item => (
-            <Link key={item.label} href={item.href} className="card-hover text-center space-y-2">
-              <h4 className="heading-4">{item.label}</h4>
-              <p className="body-sm text-brown-500">{item.desc}</p>
-            </Link>
-          ))}
-        </div>
       </div>
     </div>
   )

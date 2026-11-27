@@ -1,65 +1,89 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { completeJSON, AIUnavailableError } from '@/lib/ai/groq'
+import { QuizPlanSchema } from '@/lib/ai/schemas'
+import { QUIZ_SYSTEM, quizUser } from '@/lib/ai/prompts'
+import { AI_ERROR_MESSAGE, type QuizResponse } from '@/lib/ai/types'
+import { routeQuiz, validateQuizAnswers, DOCTOR_FIRST_MESSAGE, MEDS_LINE } from '@/lib/safety/routing'
+import { checkClaims } from '@/lib/safety/claims'
+import { logSafety } from '@/lib/safety/log'
+import { AI_DISCLAIMER } from '@/lib/safety/disclaimer'
+
+export const maxDuration = 60
+
+// Safe fallback, taken from the CONFIRMED points in lib/knowledge/diet-and-activity.md (ADA, WHO).
+// The unconfirmed ICMR-NIN points are not used until the team confirms them.
+const SAFE_DIET = [
+  'Fill half your plate with non-starchy vegetables, a quarter with protein and a quarter with carbohydrate foods.',
+  'Choose minimally processed carbohydrate foods with fibre, such as whole grains, beans and lentils.',
+]
+const SAFE_ACTIVITY = [
+  'Aim for at least 150 minutes a week of moderate activity, such as brisk walking.',
+  'Add muscle-strengthening activity on 2 or more days a week.',
+]
+
+const json = (body: QuizResponse, status = 200) => NextResponse.json(body, { status })
 
 export async function POST(req: NextRequest) {
-  const { answers } = await req.json()
-
-  const userPrompt = `You are QYOUR's clinical AI. Based on this patient's quiz answers, generate a personalised diabetes management plan.
-
-Patient answers:
-${JSON.stringify(answers, null, 2)}
-
-Respond with valid JSON only (no markdown, no explanation outside JSON):
-{
-  "dosage": "specific dosage instruction for QYOUR supplement",
-  "timeline": "realistic timeline for HbA1c improvement based on their profile",
-  "dietTips": ["4-5 specific Indian diet recommendations"],
-  "exerciseTips": ["3-4 specific exercise recommendations appropriate to their activity level"],
-  "message": "2-3 sentence personalised message addressing their specific situation warmly",
-  "urgency": "low|medium|high"
-}
-
-Be specific, realistic, warm, and India-appropriate. Reference their specific answers.`
-
-  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
-      messages: [
-        { role: 'system', content: 'You are a clinical health AI specialising in diabetes management. Always respond with valid JSON only.' },
-        { role: 'user', content: userPrompt },
-      ],
-      temperature: 0.5,
-      max_tokens: 1024,
-    }),
-  })
-
-  const data = await response.json()
-  const text = data.choices?.[0]?.message?.content ?? '{}'
-
+  let answers: unknown
   try {
-    const cleaned = text.replace(/```json\n?|\n?```/g, '').trim()
-    return NextResponse.json(JSON.parse(cleaned))
+    answers = (await req.json())?.answers
   } catch {
-    return NextResponse.json({
-      dosage: '2 capsules twice daily with meals',
-      timeline: '90 days for measurable HbA1c improvement',
-      dietTips: [
-        'Reduce refined carbohydrates — swap white rice for brown rice or millets',
-        'Include more fibre-rich vegetables like bitter gourd, fenugreek, and leafy greens',
-        'Choose whole grain roti over maida-based breads',
-        'Limit sugary beverages — opt for chaas or plain water',
-      ],
-      exerciseTips: [
-        '30-minute brisk walk daily — morning is ideal for blood sugar regulation',
-        'Post-meal 10-minute walks significantly reduce glucose spikes',
-        'Yoga or light stretching 3× per week helps reduce cortisol and improve insulin sensitivity',
-      ],
-      message: 'Based on your profile, QYOUR is well-suited for your current stage of diabetes management. With consistent use and the lifestyle adjustments outlined below, you can expect meaningful improvement in your HbA1c within 90 days.',
-      urgency: 'medium',
+    answers = null
+  }
+  if (!validateQuizAnswers(answers)) return json({ kind: 'error', message: 'Please answer every question.' }, 400)
+
+  // 1. Red flags and doctor-first rules, in code, before any AI call.
+  const route = routeQuiz(answers)
+  if (route.kind === 'escalate') {
+    logSafety('red_flag', 'quiz', route.redFlag.ruleIds)
+    const { level, message, reasons } = route.redFlag
+    return json({ kind: 'escalate', level, message, reasons })
+  }
+  if (route.kind === 'doctor_first') {
+    logSafety('doctor_first', 'quiz', route.reasons)
+    return json({ kind: 'doctor_first', message: DOCTOR_FIRST_MESSAGE })
+  }
+
+  // 2. AI: diet and activity only. Only the age band, diet and activity answers are sent.
+  try {
+    const plan = await completeJSON(QuizPlanSchema, [
+      { role: 'system', content: QUIZ_SYSTEM },
+      {
+        role: 'user',
+        content: quizUser({ age: answers.age as string, diet: answers.diet as string, exercise: answers.exercise as string }),
+      },
+    ])
+
+    // 3. Claim filter on every tip.
+    const blocked = new Set<string>()
+    const keep = (tips: string[]) =>
+      tips.filter(t => {
+        const c = checkClaims(t)
+        if (!c.ok) c.ruleIds.forEach(id => blocked.add(id))
+        return c.ok
+      })
+    let dietTips = keep(plan.dietTips)
+    let activityTips = keep(plan.activityTips)
+    let fallback = false
+    if (blocked.size) logSafety('claim_blocked', 'quiz', Array.from(blocked))
+    if (dietTips.length === 0 || activityTips.length === 0) {
+      dietTips = SAFE_DIET
+      activityTips = SAFE_ACTIVITY
+      fallback = true
+    }
+
+    return json({
+      kind: 'plan',
+      route: route.kind,
+      medsLine: route.kind === 'meds' ? MEDS_LINE : undefined,
+      dietTips,
+      activityTips,
+      fallback,
+      disclaimer: AI_DISCLAIMER,
     })
+  } catch (e) {
+    if (!(e instanceof AIUnavailableError)) console.error('quiz route error')
+    logSafety('ai_error', 'quiz')
+    return json({ kind: 'error', message: AI_ERROR_MESSAGE }, 503)
   }
 }

@@ -2,19 +2,17 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { ShoppingCart, Menu, X } from 'lucide-react'
-import { useCart } from '@/context/CartContext'
+import { Menu, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const navLinks = [
-  { label: 'How It Works',   href: '/how-it-works' },
-  { label: 'Product',        href: '/product' },
-  { label: 'Clinical Study', href: '/clinical-study' },
-  { label: 'Blog',           href: '/blog' },
+  { label: 'How It Works',     href: '/how-it-works' },
+  { label: 'The Supplement',   href: '/product' },
+  { label: 'Clinical Study',   href: '/clinical-study' },
+  { label: 'How Our AI Works', href: '/how-our-ai-works' },
 ]
 
 export default function Navbar() {
-  const { cartCount } = useCart()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
@@ -33,6 +31,11 @@ export default function Navbar() {
           : 'bg-white/80 backdrop-blur-sm',
       )}
     >
+      {/* Site-wide prototype banner: always visible, never collapsible */}
+      <div role="note" className="bg-black text-white px-4 py-2 text-center font-inter text-xs leading-snug">
+        Portfolio prototype (2026). QYOUR never launched; nothing is for sale. Not medical advice.
+      </div>
+
       <div className="container-content">
         <nav className="flex items-center justify-between h-16 md:h-20 px-4 md:px-6">
 
@@ -57,27 +60,9 @@ export default function Navbar() {
 
           {/* Right actions */}
           <div className="flex items-center gap-3">
-            {/* Book Doctor — outlined, desktop only */}
-            <Link
-              href="/doctor-booking"
-              className="hidden lg:inline-flex items-center gap-1.5 px-4 py-2 rounded-pill border-2 border-sand-600 text-sand-700 font-inter text-xs font-medium tracking-widest uppercase transition-all duration-200 hover:bg-cream-100 hover:border-sand-700 whitespace-nowrap"
-            >
-              Free Consultation
-            </Link>
-
-            {/* Take Quiz — black filled */}
+            {/* The only "Take the AI assessment" entry point (desktop) */}
             <Link href="/quiz" className="hidden md:inline-flex btn-dark py-2.5 px-5 text-xs whitespace-nowrap">
-              Take Quiz
-            </Link>
-
-            {/* Cart */}
-            <Link href="/cart" className="relative p-2 text-black hover:text-neutral-600 transition-colors">
-              <ShoppingCart size={22} strokeWidth={2} />
-              {cartCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-black text-white text-[10px] font-medium flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
+              Take the AI assessment
             </Link>
 
             {/* Mobile hamburger */}
@@ -85,6 +70,7 @@ export default function Navbar() {
               onClick={() => setOpen(!open)}
               className="lg:hidden p-2 text-black hover:text-neutral-600 transition-colors"
               aria-label="Toggle menu"
+              aria-expanded={open}
             >
               {open ? <X size={22} /> : <Menu size={22} />}
             </button>
@@ -104,16 +90,10 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
-            <div className="flex flex-col gap-3 pt-4">
-              <Link
-                href="/doctor-booking"
-                onClick={() => setOpen(false)}
-                className="w-full text-center px-6 py-3 rounded-pill border-2 border-sand-600 text-sand-700 font-inter text-sm font-medium tracking-widest uppercase hover:bg-cream-100 transition-colors"
-              >
-                Free Consultation
-              </Link>
+            <div className="pt-4">
+              {/* Same button as desktop */}
               <Link href="/quiz" className="btn-dark w-full justify-center" onClick={() => setOpen(false)}>
-                Take Free AI Quiz
+                Take the AI assessment
               </Link>
             </div>
           </div>
