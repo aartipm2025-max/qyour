@@ -25,7 +25,7 @@ export default function Expandable({ title, summary, children, as = 'h2', classN
   const Heading = as
 
   return (
-    <div className={cn('card p-5 md:p-8', className)}>
+    <div className={cn('card p-5 md:p-7', className)}>
       <Heading className={as === 'h2' ? 'heading-3' : 'heading-4'}>
         <button
           type="button"
@@ -36,14 +36,14 @@ export default function Expandable({ title, summary, children, as = 'h2', classN
         >
           <span>{title}</span>
           <ChevronDown
-            size={22}
+            size={18}
             aria-hidden="true"
-            className={cn('shrink-0 mt-1.5 text-sand-600 transition-transform duration-300', open && 'rotate-180')}
+            className={cn('shrink-0 mt-1 text-brown-400 transition-transform duration-300', open && 'rotate-180')}
           />
         </button>
       </Heading>
-      {summary && <p className="body-base text-brown-700 mt-2">{summary}</p>}
-      <div id={panelId} role="region" aria-label={title} hidden={!open} className="mt-5 pt-5 border-t border-cream-200">
+      {summary && <p className="body-sm md:text-[14px] text-brown-600 mt-1.5">{summary}</p>}
+      <div id={panelId} role="region" aria-label={title} hidden={!open} className="mt-5 pt-5 border-t border-black/[0.06]">
         {children}
       </div>
     </div>

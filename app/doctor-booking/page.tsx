@@ -25,7 +25,7 @@ const slots = ['9:00 AM', '10:00 AM', '11:00 AM', '2:00 PM', '3:00 PM', '4:00 PM
 
 function PrototypeNotice() {
   return (
-    <p role="note" className="flex items-center justify-center gap-2 rounded-xl2 border-2 border-black bg-white px-4 py-3 font-inter text-sm font-semibold text-brown-900">
+    <p role="note" className="flex items-center justify-center gap-2 rounded-xl2 border border-black bg-white px-4 py-3 font-inter text-sm font-semibold text-brown-900">
       <AlertTriangle size={16} className="shrink-0" />
       Prototype: no real appointment is booked
     </p>

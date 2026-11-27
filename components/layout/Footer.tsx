@@ -25,7 +25,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12">
           {/* Brand column */}
           <div className="lg:col-span-2 space-y-4">
-            <p className="font-playfair text-2xl font-medium text-brown-900 tracking-wider">QYOUR</p>
+            <p className="font-playfair text-xl font-normal text-brown-900 tracking-[0.18em]">QYOUR</p>
             <p className="font-inter text-sm text-brown-600 leading-relaxed max-w-xs">
               A 2026 portfolio prototype for adults recently diagnosed with Type 2 diabetes or prediabetes.
               QYOUR never launched; nothing is for sale.
@@ -35,7 +35,7 @@ export default function Footer() {
           {/* Link columns */}
           {Object.entries(footerLinks).map(([heading, links]) => (
             <div key={heading}>
-              <h3 className="font-inter text-xs font-semibold tracking-widest uppercase text-brown-400 mb-4">
+              <h3 className="eyebrow mb-4">
                 {heading}
               </h3>
               <ul className="space-y-2.5">
@@ -55,12 +55,12 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-gray-100 mt-12 pt-8">
-          <p className="font-inter text-xs text-taupe-600">
+          <p className="font-inter text-xs text-brown-400">
             © {new Date().getFullYear()} QYOUR. Portfolio prototype.
           </p>
         </div>
 
-        <p className="mt-6 font-inter text-xs text-taupe-600 leading-relaxed max-w-2xl">
+        <p className="mt-6 font-inter text-xs text-brown-400 leading-relaxed max-w-2xl">
           Disclaimer: QYOUR is a dietary supplement, not a medicine. Results may vary.
           Always consult your physician before starting any supplement, especially if you are on medication.
           Not intended to diagnose, treat, cure, or prevent any disease.

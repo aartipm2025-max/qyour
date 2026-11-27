@@ -133,7 +133,7 @@ export default function DashboardPage() {
 
         {/* Flagged reading: contextual doctor step (the only booking link on the dashboard) */}
         {flagged.length > 0 && (
-          <div role="alert" className="card border-2 border-black space-y-4 p-5 md:p-8">
+          <div role="alert" className="card border border-black space-y-4 p-5 md:p-8">
             <p className="font-inter text-base font-semibold text-brown-900">
               {flagged.length === 1 ? 'One reading needs' : `${flagged.length} readings need`} a doctor&apos;s attention
               (any reading below {GLUCOSE_LOW} mg/dL, or at or above {GLUCOSE_HIGH} mg/dL).
@@ -184,7 +184,7 @@ export default function DashboardPage() {
           ].map(m => (
             <div key={m.label} className="card space-y-2">
               <div className="flex items-center justify-between">
-                <p className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600">{m.label}</p>
+                <p className="eyebrow">{m.label}</p>
                 <m.icon size={16} className={m.color} />
               </div>
               <p className={cn('font-playfair text-3xl font-medium', m.color)}>
@@ -240,7 +240,7 @@ export default function DashboardPage() {
             <button onClick={getInsight} disabled={loadingInsight} className="btn-secondary py-2 px-5 text-xs disabled:opacity-40">
               {loadingInsight ? (
                 <span className="flex items-center gap-2">
-                  <span className="w-3 h-3 border-2 border-black/40 border-t-sand-600 rounded-full animate-spin" />
+                  <span className="w-3 h-3 border border-black/40 border-t-sand-600 rounded-full animate-spin" />
                   Analysing...
                 </span>
               ) : 'Get AI Analysis'}
@@ -255,7 +255,7 @@ export default function DashboardPage() {
             </div>
           )}
           {insight?.kind === 'escalate' && (
-            <div role="alert" className="border-2 border-black rounded-xl2 p-5 space-y-2">
+            <div role="alert" className="border border-black rounded-xl2 p-5 space-y-2">
               <p className="font-inter text-sm font-semibold text-brown-900">{insight.message}</p>
               <p className="body-sm text-brown-700">No AI summary is shown for readings that need a doctor.</p>
             </div>

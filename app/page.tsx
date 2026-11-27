@@ -76,7 +76,7 @@ export default function HomePage() {
             title="What's in the supplement"
             summary="Six key ingredients."
           >
-            <p className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600 mb-3">Key ingredients</p>
+            <p className="eyebrow mb-3">Key ingredients</p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {KEY_INGREDIENTS.map(name => (
                 <li key={name} className="body-sm text-brown-800">{name}</li>

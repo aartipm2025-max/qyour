@@ -133,7 +133,7 @@ export default function QuizPage() {
       <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
         <div className="container-content max-w-2xl mx-auto space-y-8">
           <PathProgress current={3} />
-          <div role="alert" className="card border-2 border-black space-y-4">
+          <div role="alert" className="card border border-black space-y-4">
             <div className="flex items-center gap-3">
               {emergency ? <Phone size={22} className="shrink-0" /> : <AlertTriangle size={22} className="shrink-0" />}
               <h1 className="heading-3">{result.message}</h1>
@@ -160,7 +160,7 @@ export default function QuizPage() {
       <div className="min-h-screen bg-gradient-hero pt-24 pb-16 px-4">
         <div className="container-content max-w-2xl mx-auto space-y-8">
           <PathProgress current={3} />
-          <div role="alert" className="card border-2 border-black space-y-4">
+          <div role="alert" className="card border border-black space-y-4">
             <div className="flex items-center gap-3">
               <AlertTriangle size={22} className="shrink-0" />
               <h1 className="heading-3">{result.message}</h1>
@@ -208,7 +208,7 @@ export default function QuizPage() {
           <Disclaimer />
 
           {result.route === 'meds' && (
-            <div role="alert" className="card border-2 border-black space-y-4">
+            <div role="alert" className="card border border-black space-y-4">
               <p className="font-inter text-base font-semibold text-brown-900">{result.medsLine}</p>
               <BookDoctor />
             </div>
@@ -241,7 +241,7 @@ export default function QuizPage() {
           {result.route === 'fit' && (
             <div className="card space-y-4">
               <h2 className="heading-4">Join the launch waitlist</h2>
-              <p className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600">Prototype: not stored</p>
+              <p className="eyebrow">Prototype: not stored</p>
               {waitlistDone ? (
                 <p role="status" className="body-base text-brown-700">
                   Thanks. This is a prototype, so nothing was saved or sent.
@@ -327,10 +327,10 @@ export default function QuizPage() {
                 onClick={() => select(option)}
                 aria-pressed={isSelected(option)}
                 className={cn(
-                  'text-left px-5 py-4 rounded-xl2 border-2 font-inter text-sm transition-all duration-200',
+                  'text-left px-5 py-3.5 rounded-xl2 border font-inter text-sm transition-colors duration-200',
                   isSelected(option)
-                    ? 'border-sand-600 bg-sand-400/20 text-brown-900 font-medium'
-                    : 'border-cream-200 bg-cream-50 text-brown-800 hover:border-sand-500 hover:bg-cream-100',
+                    ? 'border-black bg-cream-100 text-brown-900 font-medium'
+                    : 'border-black/15 bg-white text-brown-800 hover:border-black/40',
                 )}
               >
                 {option}

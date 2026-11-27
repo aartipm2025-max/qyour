@@ -20,7 +20,7 @@ export default function ProductPage() {
           <p className="body-lg max-w-xl mx-auto">
             A supplement combining six ingredients, studied in a small 12-week single-arm study. Not a medicine.
           </p>
-          <p role="note" className="inline-block font-inter text-sm font-semibold text-brown-900 border-2 border-black rounded-pill px-5 py-2">
+          <p role="note" className="inline-block font-inter text-sm font-semibold text-brown-900 border border-black rounded-pill px-5 py-2">
             Not for sale: prototype
           </p>
         </div>
@@ -52,7 +52,7 @@ export default function ProductPage() {
           <section aria-labelledby="planned-pricing" className="rounded-xl2 border border-gray-200 bg-white px-5 py-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="planned-pricing" className="font-inter text-sm font-semibold text-brown-900">Planned launch pricing</h2>
-              <span className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600">Planned, never offered</span>
+              <span className="eyebrow">Planned, never offered</span>
             </div>
             <ul className="grid grid-cols-3 gap-2 text-center">
               {[

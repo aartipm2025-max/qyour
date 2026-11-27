@@ -138,7 +138,7 @@ export default function FloatingChat() {
                     msg.role === 'user'
                       ? 'bg-black text-white rounded-br-sm'
                       : msg.alert
-                        ? 'bg-white text-black border-2 border-black rounded-bl-sm font-medium'
+                        ? 'bg-white text-black border border-black rounded-bl-sm font-medium'
                         : 'bg-cream-100 text-black rounded-bl-sm',
                   )}
                 >

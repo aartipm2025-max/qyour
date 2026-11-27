@@ -27,12 +27,12 @@ export default function Navbar() {
       className={cn(
         'fixed inset-x-0 top-0 z-50 transition-all duration-300',
         scrolled
-          ? 'bg-white/95 backdrop-blur-sm shadow-soft border-b border-cream-200'
+          ? 'bg-white/95 backdrop-blur-sm border-b border-black/[0.06]'
           : 'bg-white/80 backdrop-blur-sm',
       )}
     >
       {/* Site-wide prototype banner: always visible, never collapsible */}
-      <div role="note" className="bg-black text-white px-4 py-2 text-center font-inter text-xs leading-snug">
+      <div role="note" className="bg-black text-white/90 px-4 py-2 text-center font-inter text-[11px] tracking-[0.02em] leading-snug">
         QYOUR&apos;s launch website. The product was never delivered, so it never went live. Nothing is for sale. Not medical advice.
       </div>
 
@@ -40,7 +40,7 @@ export default function Navbar() {
         <nav className="flex items-center justify-between h-16 md:h-20 px-4 md:px-6">
 
           {/* Logo */}
-          <Link href="/" className="font-playfair text-2xl font-medium text-black tracking-wider shrink-0">
+          <Link href="/" className="font-playfair text-xl font-normal text-black tracking-[0.18em] shrink-0">
             QYOUR
           </Link>
 
@@ -50,7 +50,7 @@ export default function Navbar() {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  className="font-inter text-sm font-medium text-neutral-700 hover:text-black transition-colors duration-200"
+                  className="font-inter text-[13px] text-neutral-600 hover:text-black transition-colors duration-200"
                 >
                   {link.label}
                 </Link>
@@ -61,7 +61,7 @@ export default function Navbar() {
           {/* Right actions */}
           <div className="flex items-center gap-3">
             {/* The only "Take the AI assessment" entry point (desktop) */}
-            <Link href="/quiz" className="hidden md:inline-flex btn-dark py-2.5 px-5 text-xs whitespace-nowrap">
+            <Link href="/quiz" className="hidden md:inline-flex btn-dark py-2 px-4 text-[12.5px] whitespace-nowrap">
               Take the AI assessment
             </Link>
 
@@ -79,13 +79,13 @@ export default function Navbar() {
 
         {/* Mobile menu */}
         {open && (
-          <div className="lg:hidden bg-white border-t border-cream-200 px-4 pb-6 pt-4 space-y-1">
+          <div className="lg:hidden bg-white border-t border-black/[0.06] px-4 pb-6 pt-4 space-y-1">
             {navLinks.map(link => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="block py-3 font-inter text-base text-black hover:text-neutral-600 border-b border-cream-100 transition-colors"
+                className="block py-3 font-inter text-[15px] text-black hover:text-neutral-600 border-b border-black/[0.06] transition-colors"
               >
                 {link.label}
               </Link>

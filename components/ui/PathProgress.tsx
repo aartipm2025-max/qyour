@@ -11,7 +11,7 @@ export const PATH_STEPS = [
 export default function PathProgress({ current }: { current: 1 | 2 | 3 | 4 }) {
   return (
     <nav aria-label="Your path">
-      <p className="font-inter text-xs font-semibold tracking-widest uppercase text-brown-600 mb-2">
+      <p className="eyebrow mb-2">
         Step {current} of {PATH_STEPS.length}: {PATH_STEPS[current - 1]}
       </p>
       <ol className="grid grid-cols-4 gap-1.5">

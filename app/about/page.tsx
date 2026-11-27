@@ -37,7 +37,7 @@ export default function AboutPage() {
           <Expandable title="Roadmap" summary="v1 is the launch scope; v2 is designed, not built.">
             <div className="space-y-6">
               <div>
-                <p className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600 mb-2">v1 · launch scope</p>
+                <p className="eyebrow mb-2">v1 · launch scope</p>
                 <ul className="list-disc pl-5 space-y-1 body-base text-brown-700">
                   <li>AI quiz</li>
                   <li>Grounded chat</li>
@@ -46,7 +46,7 @@ export default function AboutPage() {
                 </ul>
               </div>
               <div>
-                <p className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600 mb-2">
+                <p className="eyebrow mb-2">
                   v2 · after launch, based on user-journey data (designed, not built)
                 </p>
                 <ul className="list-disc pl-5 space-y-1 body-base text-brown-700">

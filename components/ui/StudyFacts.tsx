@@ -20,9 +20,9 @@ export function StatCards() {
   return (
     <div className="grid grid-cols-3 gap-3 md:gap-4">
       {KEY_STATS.map(s => (
-        <div key={s.label} className="card text-center py-5 px-2 md:py-6 md:px-4 border border-gray-100">
-          <p className="font-playfair text-2xl md:text-3xl font-medium text-brown-900">{s.value}</p>
-          <p className="font-inter text-xs font-medium text-brown-500 mt-1 leading-tight">{s.label}</p>
+        <div key={s.label} className="card text-center py-5 px-2 md:py-6 md:px-4">
+          <p className="font-playfair text-[1.625rem] md:text-[2rem] leading-none font-normal text-brown-900">{s.value}</p>
+          <p className="font-inter text-[10.5px] md:text-[11px] uppercase tracking-[0.1em] text-brown-400 mt-2.5 leading-snug">{s.label}</p>
         </div>
       ))}
     </div>
@@ -32,8 +32,8 @@ export function StatCards() {
 /** The study limitation. Must stay visible wherever results are shown. Never collapse it. */
 export function SingleArmNote() {
   return (
-    <div role="note" className="rounded-xl2 border-2 border-black bg-white px-5 py-4">
-      <p className="font-inter text-sm font-medium text-brown-900">
+    <div role="note" className="rounded-xl2 border border-black bg-white px-5 py-3.5">
+      <p className="font-inter text-[13px] font-medium text-brown-900">
         Single-arm study without a control group: early evidence, not proof.
       </p>
     </div>

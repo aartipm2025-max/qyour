@@ -59,32 +59,33 @@ const config: Config = {
         inter:    ['var(--font-inter)', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
       },
       fontSize: {
-        'hero':    ['3.5rem',  { lineHeight: '1.2', letterSpacing: '-0.02em' }],
-        'hero-sm': ['2.5rem',  { lineHeight: '1.2', letterSpacing: '-0.02em' }],
-        'h2':      ['2.5rem',  { lineHeight: '1.3', letterSpacing: '-0.01em' }],
-        'h2-sm':   ['2rem',    { lineHeight: '1.3', letterSpacing: '-0.01em' }],
-        'h3':      ['2rem',    { lineHeight: '1.4' }],
-        'h3-sm':   ['1.75rem', { lineHeight: '1.4' }],
-        'h4':      ['1.5rem',  { lineHeight: '1.5' }],
-        'h4-sm':   ['1.25rem', { lineHeight: '1.5' }],
-        'lg-body': ['1.125rem',{ lineHeight: '1.8' }],
-        'body':    ['1rem',    { lineHeight: '1.7' }],
-        'sm-body': ['0.875rem',{ lineHeight: '1.6' }],
-        'caption': ['0.75rem', { lineHeight: '1.5' }],
+        // Refined scale: smaller, lighter display type with tighter tracking.
+        'hero':    ['2.875rem', { lineHeight: '1.12', letterSpacing: '-0.025em' }], // 46px
+        'hero-sm': ['2.125rem', { lineHeight: '1.15', letterSpacing: '-0.02em' }],  // 34px
+        'h2':      ['2rem',     { lineHeight: '1.2',  letterSpacing: '-0.02em' }],  // 32px
+        'h2-sm':   ['1.625rem', { lineHeight: '1.25', letterSpacing: '-0.015em' }], // 26px
+        'h3':      ['1.375rem', { lineHeight: '1.3',  letterSpacing: '-0.01em' }],  // 22px
+        'h3-sm':   ['1.25rem',  { lineHeight: '1.3',  letterSpacing: '-0.01em' }],  // 20px
+        'h4':      ['1.125rem', { lineHeight: '1.4' }],                             // 18px
+        'h4-sm':   ['1.0625rem',{ lineHeight: '1.4' }],                             // 17px
+        'lg-body': ['1.0625rem',{ lineHeight: '1.65' }],                            // 17px
+        'body':    ['0.9375rem',{ lineHeight: '1.65' }],                            // 15px
+        'sm-body': ['0.8125rem',{ lineHeight: '1.55' }],                            // 13px
+        'caption': ['0.6875rem',{ lineHeight: '1.45' }],                            // 11px
       },
       spacing: {
         '18': '4.5rem',
       },
       borderRadius: {
-        'xl2': '1rem',
-        'xl3': '1.5rem',
-        'xl4': '2rem',
+        'xl2': '0.625rem',
+        'xl3': '0.875rem',
+        'xl4': '1.125rem',
         'pill': '9999px',
       },
       boxShadow: {
-        'card':       '0 4px 16px rgba(0,0,0,0.08)',
-        'card-hover': '0 8px 24px rgba(0,0,0,0.12)',
-        'btn-sand':   '0 2px 8px rgba(0,0,0,0.15)',
+        'card':       '0 1px 2px rgba(0,0,0,0.03)',
+        'card-hover': '0 6px 20px rgba(0,0,0,0.06)',
+        'btn-sand':   'none',
         'modal':      '0 24px 48px rgba(0,0,0,0.2)',
         'soft':       '0 2px 8px rgba(0,0,0,0.06)',
       },
