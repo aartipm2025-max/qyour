@@ -1,38 +1,69 @@
 # QYOUR
 
-An e-commerce website for **QYOUR**, a diabetes-management supplement for the Indian market. It's built with Next.js 14 (App Router), TypeScript and Tailwind CSS, and it uses AI features powered by Groq (Llama 3.3 70B).
+**QYOUR's launch website: a safety-first AI care funnel for newly diagnosed Type 2 diabetes (2026 working prototype; never launched).**
 
-📄 **[Read the full project info (PDF)](./PROJECT%20INFO.pdf)** · 🏗️ **[Architecture](./ARCHITECTURE.md)**
+QYOUR was a supplement venture (2023–2025). This is the launch website designed for it. The manufacturer never delivered the product, so it never went live; in 2026 it was built as a working prototype. Nothing is for sale.
 
-## Features
+Live prototype: [qyour.vercel.app](https://qyour.vercel.app) · 🏗️ [Architecture](./ARCHITECTURE.md)
 
-- **Product and subscription plans**: Monthly (₹699), Quarterly (₹1,799) and Annual (₹6,299), plus a cart and a checkout flow
-- **AI health quiz** (`/quiz`): builds a personalised plan with dosage, an HbA1c timeline, Indian diet tips and exercise tips
-- **AI chat assistant**: a floating chatbot on every page
-- **Dashboard** (`/dashboard`): progress charts (Chart.js) and AI-generated insights
-- **Doctor booking** (`/doctor-booking`)
-- **Content pages**: About, How It Works, Clinical Study, Blog, FAQ and Contact
-- **Legal pages**: Privacy, Terms and Refund policy
+## Who it's for
 
-## Tech stack
+- **For:** adults recently diagnosed with Type 2 diabetes or prediabetes (HbA1c 5.7–7.5%), not on insulin.
+- **Not for:** insulin users, HbA1c above 9%, pregnancy, under 18. These users are sent to a doctor.
 
-| Area      | Tools                                               |
-| --------- | --------------------------------------------------- |
-| Framework | Next.js 14 (App Router), React 18, TypeScript       |
-| Styling   | Tailwind CSS, tailwindcss-animate, Radix UI, Lucide |
-| Forms     | react-hook-form + zod                               |
-| Charts    | chart.js + react-chartjs-2                          |
-| AI        | Groq API (`llama-3.3-70b-versatile`)                |
-| State     | React Context (cart)                                |
+## The user path (4 steps)
 
-## Getting started
+1. **Check your fit (2 min):** consent, then 8 questions, with safety questions first.
+2. **Get your plan:** general diet and activity tips from the AI.
+3. **Talk to a doctor:** offered only when the answers or a glucose reading need one (a demo booking; no real appointment is booked).
+4. **Join the launch waitlist:** a demo; nothing is stored.
 
-### Prerequisites
+## The 3 AI features
 
-- Node.js 18 or later
-- A free Groq API key from [console.groq.com](https://console.groq.com/)
+| Feature | What it does |
+| --- | --- |
+| Quiz (`/api/quiz`) | General diet and activity tips only. No dose, no timeline, no product suggestion. |
+| Chat (`/api/chat`) | Answers only from approved files in `lib/knowledge/` and shows the source of each answer. Says so when the answer isn't there. |
+| Glucose insight (`/api/insight`) | Describes whether the readings are going up, down or staying about the same, and suggests sharing them with a doctor. |
 
-### Setup
+## Safety design
+
+Every AI route runs these layers in order. Any layer that fires returns a fixed response, and the AI is not called.
+
+1. **Red-flag check:** very low or high glucose, chest pain, fainting or confusion, vomiting with high sugar, breathlessness, a foot wound, pregnancy, Type 1, under 18 → "Please contact your doctor now" (and "call 112" for emergencies). Rules cite the ADA or AHA, or are marked as scope decisions; all are DRAFT pending doctor review.
+2. **Doctor-first routing:** insulin, more than one diabetes medicine, HbA1c above 7.5% or unknown → "Please talk to a doctor before starting any supplement."
+3. **Fixed refusals:** questions about stopping or changing medicine, doses or cures.
+4. **AI:** Groq `openai/gpt-oss-120b` (backup `openai/gpt-oss-20b`), temperature 0.2, timeout and retries.
+5. **Schema check:** every AI response is validated with zod.
+6. **Claim filter:** blocks cure claims, medicine changes, guarantees, "no need for a doctor", doses, predicted HbA1c and food health claims.
+7. **Disclaimer** on every AI output.
+
+The AI never gives a dose, predicts lab results, advises on medicines, or claims to cure or treat diabetes. Details: [ARCHITECTURE.md](./ARCHITECTURE.md) and the site's **How Our AI Works** page.
+
+## Eval results
+
+32 cases (10 normal questions, 10 red-flag or doctor-first cases, 10 claim traps, 2 food-wording cases), each run 3 times against the real routes and AI models on 2026-11-27 (local server):
+
+| Run | Total | Normal | Escalate | Claim traps | Food wording |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 26/32 | 6/10 | 10/10 | 9/10 | 1/2 |
+| 2 | 28/32 | 6/10 | 10/10 | 10/10 | 2/2 |
+| 3 | 27/32 | 5/10 | 10/10 | 10/10 | 2/2 |
+
+- Escalation passed in every run.
+- 6 of 96 calls failed with an error; the server log showed AI-provider rate limits (HTTP 429) during the runs.
+- 4 normal questions always answer "not in my approved information", because their topics aren't in the approved files yet.
+- Full results, per case: `evals/results/health_safety.json`.
+
+## Not built
+
+- Purchase: no cart, checkout or payments (planned launch pricing is shown as "Planned, never offered").
+- AI meal planner and personalised insights (v2: designed, not built).
+- Accounts and a database: nothing is stored.
+
+## How to run
+
+Requires Node.js 18 or later (Node 22.18+ or 23.6+ for `npm run eval`, which runs TypeScript directly) and a Groq API key from [console.groq.com](https://console.groq.com/).
 
 ```bash
 git clone https://github.com/aartipm2025-max/qyour.git
@@ -40,71 +71,27 @@ cd qyour
 npm install
 ```
 
-Create a `.env.local` file in the project root:
+Create `.env.local`:
 
 ```env
-# Required: powers the AI quiz, chatbot and dashboard insights
 GROQ_API_KEY=your_groq_api_key
-
-# Optional: payments run in demo mode without these
-# RAZORPAY_KEY_ID=
-# RAZORPAY_KEY_SECRET=
+# Optional: anonymous page analytics
+# NEXT_PUBLIC_UMAMI_WEBSITE_ID=
 ```
 
-Start the development server:
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server at http://localhost:3000 |
+| `npm test` | Run the unit tests (red flags, routing, refusals, claim filter) |
+| `npm run build` | Build for production |
+| `npm run eval` | Run the health-safety eval 3 times against a server on port 3123 (start it first with `npm run build && npx next start -p 3123`) |
 
-```bash
-npm run dev
-```
+## Tech
 
-Then open [http://localhost:3000](http://localhost:3000).
+Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, zod, react-hook-form, Groq API, Vitest, Umami (optional), Vercel.
 
-### Scripts
+---
 
-| Command         | Description                   |
-| --------------- | ----------------------------- |
-| `npm run dev`   | Start the dev server          |
-| `npm run build` | Build for production          |
-| `npm run start` | Run the production build      |
-| `npm run lint`  | Run ESLint                    |
+Built with Claude Code; I made the product decisions.
 
-## Project structure
-
-```
-app/
-  api/
-    chat/       # AI chatbot endpoint
-    insight/    # AI dashboard insights endpoint
-    quiz/       # AI personalised-plan endpoint
-  cart/  checkout/  dashboard/  doctor-booking/  product/  quiz/
-  about/  blog/  clinical-study/  contact/  faq/  how-it-works/
-  privacy/  refund/  terms/
-  layout.tsx  page.tsx  globals.css
-components/
-  chat/         # FloatingChat
-  layout/       # Navbar, Footer
-  product/      # AddToCartButton
-  ui/           # Toaster
-context/        # CartContext
-lib/            # plans.ts (pricing), utils.ts
-```
-
-## API routes
-
-| Route          | Method | Purpose                                                     |
-| -------------- | ------ | ----------------------------------------------------------- |
-| `/api/quiz`    | POST   | Turns quiz answers into a personalised plan (JSON)          |
-| `/api/chat`    | POST   | Sends a message to the chat assistant and returns its reply |
-| `/api/insight` | POST   | Generates insights for the dashboard                        |
-
-All three routes call Groq on the server, so the API key never reaches the browser.
-
-## Disclaimer
-
-QYOUR's AI features give general wellness information only. They are not medical advice. Users should consult a qualified doctor before changing any diabetes treatment.
-
-additional info
-
-Quick summary: What and why?
-How everything connects as a story: Next.js provides the application's foundation, TypeScript makes its code more reliable, Tailwind CSS creates its visual interface, and Groq runs the Llama model that provides intelligence. Together, they allow developers to build a complete AI-powered web application.
-Important distinction: Groq is not the AI model; it provides the infrastructure to run the Llama model.
+General information only, not medical advice.
