@@ -10,6 +10,10 @@ export default function AboutPage() {
             QYOUR started from a simple question: could newly diagnosed people get a clear, safe plan early, with a doctor involved?
           </p>
           <p className="font-inter text-sm font-medium text-brown-900">Advised by 5 doctors.</p>
+          <p className="body-base text-brown-700 max-w-2xl mx-auto">
+            This site is the launch website I designed for QYOUR (2023–2025). The manufacturer never delivered the product,
+            so it never went live. In 2026 I built it as a working prototype.
+          </p>
         </div>
       </section>
 
@@ -30,12 +34,12 @@ export default function AboutPage() {
             </ul>
           </Expandable>
 
-          <Expandable title="Roadmap" summary="v1 is the prototype now; v2 is designed, not built.">
+          <Expandable title="Roadmap" summary="v1 is the launch scope; v2 is designed, not built.">
             <div className="space-y-6">
               <div>
-                <p className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600 mb-2">v1 · now</p>
+                <p className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600 mb-2">v1 · launch scope</p>
                 <ul className="list-disc pl-5 space-y-1 body-base text-brown-700">
-                  <li>Safe AI quiz</li>
+                  <li>AI quiz</li>
                   <li>Grounded chat</li>
                   <li>Glucose tracker</li>
                   <li>Doctor booking</li>
@@ -43,7 +47,7 @@ export default function AboutPage() {
               </div>
               <div>
                 <p className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600 mb-2">
-                  v2 · next, based on user-journey data (designed, not built)
+                  v2 · after launch, based on user-journey data (designed, not built)
                 </p>
                 <ul className="list-disc pl-5 space-y-1 body-base text-brown-700">
                   <li>AI meal planner</li>

@@ -47,6 +47,26 @@ export default function ProductPage() {
           <Expandable title="All study facts" summary="The full list of what the 12-week study measured.">
             <StudyFactList />
           </Expandable>
+
+          {/* Planned launch pricing: information only. No buy buttons, no cart. */}
+          <section aria-labelledby="planned-pricing" className="rounded-xl2 border border-gray-200 bg-white px-5 py-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="planned-pricing" className="font-inter text-sm font-semibold text-brown-900">Planned launch pricing</h2>
+              <span className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600">Planned, never offered</span>
+            </div>
+            <ul className="grid grid-cols-3 gap-2 text-center">
+              {[
+                { price: 'Rs 699', period: '/month' },
+                { price: 'Rs 1,799', period: '/quarter' },
+                { price: 'Rs 6,299', period: '/year' },
+              ].map(p => (
+                <li key={p.period} className="rounded-xl bg-cream-100 px-2 py-3">
+                  <p className="font-inter text-sm font-semibold text-brown-900">{p.price}</p>
+                  <p className="font-inter text-xs text-brown-600">{p.period}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       </section>
     </>

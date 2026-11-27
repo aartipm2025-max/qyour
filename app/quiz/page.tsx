@@ -240,7 +240,7 @@ export default function QuizPage() {
 
           {result.route === 'fit' && (
             <div className="card space-y-4">
-              <h2 className="heading-4">Join the waitlist</h2>
+              <h2 className="heading-4">Join the launch waitlist</h2>
               <p className="font-inter text-xs font-semibold tracking-widest uppercase text-taupe-600">Prototype: not stored</p>
               {waitlistDone ? (
                 <p role="status" className="body-base text-brown-700">
@@ -256,7 +256,7 @@ export default function QuizPage() {
                     <label htmlFor="wl-email" className="font-inter text-sm font-medium text-brown-800 block mb-2">Email</label>
                     <input id="wl-email" type="email" required className="input-base" autoComplete="email" />
                   </div>
-                  <button type="submit" className="btn-dark w-full justify-center">Join the waitlist</button>
+                  <button type="submit" className="btn-dark w-full justify-center">Join the launch waitlist</button>
                 </form>
               )}
             </div>

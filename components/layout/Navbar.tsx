@@ -33,7 +33,7 @@ export default function Navbar() {
     >
       {/* Site-wide prototype banner: always visible, never collapsible */}
       <div role="note" className="bg-black text-white px-4 py-2 text-center font-inter text-xs leading-snug">
-        Portfolio prototype (2026). QYOUR never launched; nothing is for sale. Not medical advice.
+        QYOUR&apos;s launch website. The product was never delivered, so it never went live. Nothing is for sale. Not medical advice.
       </div>
 
       <div className="container-content">
